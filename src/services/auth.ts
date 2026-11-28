@@ -60,7 +60,12 @@ export const getSavedGoogleAccounts = (): SavedGoogleAccount[] => {
   try {
     const raw = localStorage.getItem(SAVED_ACCOUNTS_KEY);
     if (!raw) return [];
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (acc): acc is SavedGoogleAccount =>
+        Boolean(acc && typeof acc === 'object' && typeof acc.uid === 'string' && typeof acc.email === 'string')
+    );
   } catch (e) {
     console.warn('Failed to parse saved accounts:', e);
     return [];

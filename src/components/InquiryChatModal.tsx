@@ -19,6 +19,7 @@ interface InquiryChatModalProps {
   listingLandlordEmail?: string;
   onClose: () => void;
   onOpenSignInModal?: () => void;
+  onMessageSent?: (inquiry: RentalInquiry, message: ChatMessage) => void;
 }
 
 const QUICK_REPLIES_LANDLORD = [
@@ -42,7 +43,8 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
   listingLandlordName,
   listingLandlordEmail,
   onClose,
-  onOpenSignInModal
+  onOpenSignInModal,
+  onMessageSent
 }) => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
@@ -154,6 +156,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
 
     try {
       await sendInquiryChatMessage(inquiry, newMessage);
+      onMessageSent?.(inquiry, newMessage);
     } catch (err) {
       console.error('Failed to send chat message:', err);
       setErrorMsg('বার্তা পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');

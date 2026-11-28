@@ -2,25 +2,32 @@ import React, { useState } from 'react';
 import { HouseRentalListing } from '../types';
 import { 
   X, MapPin, Bed, Bath, Maximize2, Check, Flame, Shield, 
-  Car, Wifi, Phone, Mail, Clock, Calendar, ExternalLink, Send, Eye, Users, Sparkles, Share2 
+  Car, Wifi, Phone, Mail, Clock, Calendar, ExternalLink, Send, Eye, Users, Sparkles, Share2, CreditCard 
 } from 'lucide-react';
 import { HouseLocationMap } from './HouseLocationMap';
 import { isFeaturedListing } from './HouseCard';
+import { WishlistButton } from './WishlistButton';
 
 interface HouseDetailModalProps {
   listing: HouseRentalListing | null;
   onClose: () => void;
   onOpenInquiry: (listing: HouseRentalListing) => void;
+  onOpenPayment?: (listing: HouseRentalListing) => void;
   onSaveLandlordToContacts?: (contact: { name: string; phone: string; email?: string; notes?: string }) => void;
   onShareFeedback?: (message: string) => void;
+  isWishlisted?: boolean;
+  onToggleWishlist?: (listingId: string) => void;
 }
 
 export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
   listing,
   onClose,
   onOpenInquiry,
+  onOpenPayment,
   onSaveLandlordToContacts,
-  onShareFeedback
+  onShareFeedback,
+  isWishlisted = false,
+  onToggleWishlist
 }) => {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [shareState, setShareState] = useState<'idle' | 'shared' | 'copied'>('idle');
@@ -127,6 +134,14 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
             )}
           </div>
           <div className="flex items-center space-x-2 shrink-0">
+            {onToggleWishlist && (
+              <WishlistButton
+                listingId={listing.id}
+                isSaved={isWishlisted}
+                onToggle={onToggleWishlist}
+                variant="pill"
+              />
+            )}
             <button
               id="btn-share-listing"
               type="button"
@@ -422,13 +437,28 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
                 </button>
               )}
 
+              {onOpenPayment && (
+                <button
+                  id="btn-modal-payment"
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenPayment(listing);
+                  }}
+                  className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center space-x-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <CreditCard className="w-4 h-4" />
+                  <span>অগ্রিম পেমেন্ট</span>
+                </button>
+              )}
+
               <button
                 id="btn-modal-inquiry"
                 onClick={() => {
                   onClose();
                   onOpenInquiry(listing);
                 }}
-                className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center space-x-1.5"
+                className="px-5 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs sm:text-sm font-bold transition-all shadow-md flex items-center justify-center space-x-1.5 cursor-pointer whitespace-nowrap"
               >
                 <Send className="w-4 h-4" />
                 <span>ভাড়া নেওয়ার আবেদন</span>

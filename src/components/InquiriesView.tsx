@@ -1,22 +1,32 @@
 import React, { useState } from 'react';
-import { RentalInquiry } from '../types';
-import { Mail, Phone, Calendar, CheckCircle2, Clock, User, Check, Users, FileDown, Loader2, MessageCircle } from 'lucide-react';
+import { BookingPayment, RentalInquiry } from '../types';
+import { Mail, Phone, Calendar, CheckCircle2, Clock, User, Check, Users, FileDown, Loader2, MessageCircle, CreditCard } from 'lucide-react';
 import { generateRentalInquirySummaryPdf } from '../services/pdfSummaryService';
 
 interface InquiriesViewProps {
   inquiries: RentalInquiry[];
+  payments?: BookingPayment[];
   onUpdateStatus: (id: string, newStatus: 'pending' | 'contacted' | 'booked' | 'rejected') => void;
+  onUpdatePaymentStatus?: (paymentId: string, status: 'verified' | 'rejected') => void;
+  currentUserEmail?: string | null;
+  isAdmin?: boolean;
   onSaveToContacts?: (inquiry: RentalInquiry) => void;
   onOpenChat?: (inquiry: RentalInquiry) => void;
+  onOpenPayment?: (inquiry: RentalInquiry) => void;
   landlordName?: string;
   onPdfGenerated?: (fileName: string) => void;
 }
 
 export const InquiriesView: React.FC<InquiriesViewProps> = ({ 
-  inquiries, 
+  inquiries,
+  payments = [],
   onUpdateStatus,
+  onUpdatePaymentStatus,
+  currentUserEmail,
+  isAdmin = false,
   onSaveToContacts,
   onOpenChat,
+  onOpenPayment,
   landlordName,
   onPdfGenerated
 }) => {
@@ -97,16 +107,45 @@ export const InquiriesView: React.FC<InquiriesViewProps> = ({
         </div>
       ) : (
         <div className="space-y-4">
-          {inquiries.map((inquiry) => (
+          {inquiries.map((inquiry) => {
+            const matchedPayment = payments.find(
+              (p) =>
+                p.inquiryId === inquiry.id ||
+                (p.listingId === inquiry.listingId &&
+                  p.payerEmail.toLowerCase() === inquiry.tenantEmail.toLowerCase())
+            );
+            return (
             <div
               key={inquiry.id}
               className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs hover:shadow-md transition-all flex flex-col md:flex-row justify-between gap-4"
             >
               <div className="space-y-2 flex-1">
-                <div className="flex items-center space-x-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${statusLabels[inquiry.status]?.color || 'bg-slate-100'}`}>
                     {statusLabels[inquiry.status]?.label || inquiry.status}
                   </span>
+                  {matchedPayment && (
+                    <span
+                      className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold flex items-center space-x-1 border ${
+                        matchedPayment.status === 'verified'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : matchedPayment.status === 'rejected'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}
+                    >
+                      <CreditCard className="w-3 h-3" />
+                      <span>
+                        {matchedPayment.method} ৳{matchedPayment.amount.toLocaleString('en-US')} (
+                        {matchedPayment.status === 'verified'
+                          ? 'যাচাইকৃত'
+                          : matchedPayment.status === 'rejected'
+                            ? 'বাতিল'
+                            : 'যাচাই অপেক্ষমান'}
+                        )
+                      </span>
+                    </span>
+                  )}
                   {inquiry.sentViaGmail && (
                     <span className="text-[11px] bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded-full flex items-center space-x-1 font-medium">
                       <Mail className="w-3 h-3 text-red-500" />
@@ -192,6 +231,36 @@ export const InquiriesView: React.FC<InquiriesViewProps> = ({
                   </button>
                 )}
 
+                {onOpenPayment && (
+                  <button
+                    id={`btn-pay-inquiry-${inquiry.id}`}
+                    type="button"
+                    onClick={() => onOpenPayment(inquiry)}
+                    className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold rounded-xl flex items-center justify-center space-x-1 transition-colors cursor-pointer"
+                  >
+                    <CreditCard className="w-3.5 h-3.5 text-amber-700" />
+                    <span>{matchedPayment ? 'আবার পেমেন্ট করুন' : 'অগ্রিম পেমেন্ট'}</span>
+                  </button>
+                )}
+
+                {onUpdatePaymentStatus &&
+                  matchedPayment &&
+                  matchedPayment.status === 'pending' &&
+                  (isAdmin ||
+                    (currentUserEmail &&
+                      matchedPayment.landlordEmail?.toLowerCase() ===
+                        currentUserEmail.toLowerCase())) && (
+                    <button
+                      id={`btn-verify-payment-${matchedPayment.id}`}
+                      type="button"
+                      onClick={() => onUpdatePaymentStatus(matchedPayment.id, 'verified')}
+                      className="px-3 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl flex items-center justify-center space-x-1 transition-colors shadow-2xs cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>পেমেন্ট নিশ্চিত করুন</span>
+                    </button>
+                  )}
+
                 {inquiry.status !== 'contacted' && inquiry.status !== 'booked' && (
                   <button
                     onClick={() => onUpdateStatus(inquiry.id, 'contacted')}
@@ -203,7 +272,8 @@ export const InquiriesView: React.FC<InquiriesViewProps> = ({
                 )}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

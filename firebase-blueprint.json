@@ -91,6 +91,7 @@
         "notificationEmail": { "type": "boolean" },
         "dailyEmailSummary": { "type": "boolean" },
         "verifiedIdentity": { "type": "boolean" },
+        "wishlistIds": { "type": "array" },
         "joinedAt": { "type": "string" }
       },
       "required": ["uid", "displayName", "email", "role"]
@@ -123,6 +124,52 @@
         "addedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["uid", "email", "displayName", "addedAt"]
+    },
+    "BookingPayment": {
+      "title": "BookingPayment",
+      "description": "Online advance booking deposit or monthly rent payment submission with TrxID verification",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "listingId": { "type": "string", "maxLength": 128 },
+        "listingTitle": { "type": "string", "maxLength": 200 },
+        "inquiryId": { "type": "string", "maxLength": 128 },
+        "payerUid": { "type": "string", "maxLength": 128 },
+        "payerName": { "type": "string", "maxLength": 100 },
+        "payerPhone": { "type": "string", "maxLength": 30 },
+        "payerEmail": { "type": "string", "maxLength": 120 },
+        "landlordEmail": { "type": "string", "maxLength": 120 },
+        "method": { "type": "string", "enum": ["bKash", "Nagad", "Rocket", "Card"] },
+        "paymentType": { "type": "string", "enum": ["advance_booking", "monthly_rent"] },
+        "amount": { "type": "number" },
+        "trxId": { "type": "string", "maxLength": 60 },
+        "senderAccount": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "verifiedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "listingId", "listingTitle", "payerName", "payerPhone", "payerEmail", "landlordEmail", "method", "paymentType", "amount", "trxId", "status", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "Real-time in-app notification for inquiries, booking status updates, payments, and chat messages",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "recipientEmail": { "type": "string", "maxLength": 120 },
+        "recipientUid": { "type": "string", "maxLength": 128 },
+        "audience": { "type": "string", "enum": ["user", "admin", "all"] },
+        "type": { "type": "string", "enum": ["inquiry", "booking_status", "payment", "chat", "system"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 600 },
+        "listingId": { "type": "string", "maxLength": 128 },
+        "inquiryId": { "type": "string", "maxLength": 128 },
+        "paymentId": { "type": "string", "maxLength": 128 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "audience", "type", "title", "message", "read", "createdAt"]
     }
   },
   "firestore": {
@@ -145,6 +192,14 @@
     "/admins/{adminUid}": {
       "schema": "AdminRole",
       "description": "Authorized platform administrators for moderation and user management"
+    },
+    "/payments/{paymentId}": {
+      "schema": "BookingPayment",
+      "description": "Booking advance and monthly rent payment records pending or verified by landlord/admin"
+    },
+    "/notifications/{notificationId}": {
+      "schema": "AppNotification",
+      "description": "Real-time in-app notifications for users and platform administrators"
     }
   }
 }

@@ -162,16 +162,18 @@ export function clusterHouseListings(
     let hasFeatured = false;
 
     for (const item of bucket.listings) {
-      areaCounts[item.area] = (areaCounts[item.area] || 0) + 1;
-      if (item.rentAmount < minRent) minRent = item.rentAmount;
-      if (item.rentAmount > maxRent) maxRent = item.rentAmount;
-      rentTotal += item.rentAmount;
+      const safeArea = item.area || 'ঢাকা';
+      const safeRent = Number.isFinite(Number(item.rentAmount)) ? Number(item.rentAmount) : 0;
+      areaCounts[safeArea] = (areaCounts[safeArea] || 0) + 1;
+      if (safeRent < minRent) minRent = safeRent;
+      if (safeRent > maxRent) maxRent = safeRent;
+      rentTotal += safeRent;
       if (item.isFeatured || (item.viewCount ?? 0) >= 140) {
         hasFeatured = true;
       }
     }
 
-    let primaryArea = bucket.listings[0].area;
+    let primaryArea = bucket.listings[0]?.area || 'ঢাকা';
     let topAreaCount = 0;
     for (const areaName of Object.keys(areaCounts)) {
       if (areaCounts[areaName] > topAreaCount) {

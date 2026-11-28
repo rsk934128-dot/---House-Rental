@@ -147,11 +147,21 @@ service cloud.firestore {
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() <= 100
         && request.resource.data.email is string
-        && request.resource.data.email.size() <= 100;
+        && request.resource.data.email.size() <= 100
+        && (!('wishlistIds' in request.resource.data) || (
+          request.resource.data.wishlistIds is list
+          && request.resource.data.wishlistIds.size() <= 100
+          && (request.resource.data.wishlistIds.size() == 0 || request.resource.data.wishlistIds[0] is string)
+        ));
 
       allow update: if (isOwner(userId) || isAdmin())
         && isValidId(userId)
-        && request.resource.data.uid == userId;
+        && request.resource.data.uid == userId
+        && (!('wishlistIds' in request.resource.data) || (
+          request.resource.data.wishlistIds is list
+          && request.resource.data.wishlistIds.size() <= 100
+          && (request.resource.data.wishlistIds.size() == 0 || request.resource.data.wishlistIds[0] is string)
+        ));
 
       allow delete: if isOwner(userId) || isAdmin();
     }
@@ -165,6 +175,116 @@ service cloud.firestore {
         && isValidAdminRole(request.resource.data, adminUid);
 
       allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    function isValidPayment(data, paymentId) {
+      return data.keys().hasAll([
+          'id', 'listingId', 'listingTitle', 'payerName', 'payerPhone',
+          'payerEmail', 'landlordEmail', 'method', 'paymentType',
+          'amount', 'trxId', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'listingId', 'listingTitle', 'inquiryId', 'payerUid',
+          'payerName', 'payerPhone', 'payerEmail', 'landlordEmail',
+          'method', 'paymentType', 'amount', 'trxId', 'senderAccount',
+          'notes', 'status', 'createdAt', 'verifiedAt'
+        ])
+        && data.id == paymentId
+        && data.listingId is string && data.listingId.size() > 0 && data.listingId.size() <= 128
+        && data.listingTitle is string && data.listingTitle.size() > 0 && data.listingTitle.size() <= 200
+        && data.payerName is string && data.payerName.size() > 0 && data.payerName.size() <= 100
+        && data.payerPhone is string && data.payerPhone.size() >= 6 && data.payerPhone.size() <= 30
+        && data.payerEmail is string && data.payerEmail.size() <= 120
+        && data.landlordEmail is string && data.landlordEmail.size() > 0 && data.landlordEmail.size() <= 120
+        && data.method in ['bKash', 'Nagad', 'Rocket', 'Card']
+        && data.paymentType in ['advance_booking', 'monthly_rent']
+        && data.amount is number && data.amount > 0 && data.amount <= 5000000
+        && data.trxId is string && data.trxId.size() >= 4 && data.trxId.size() <= 60
+        && data.status == 'pending'
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && (!('inquiryId' in data) || data.inquiryId == null || (data.inquiryId is string && data.inquiryId.size() <= 128))
+        && (!('payerUid' in data) || data.payerUid == null || (isSignedIn() && data.payerUid == request.auth.uid))
+        && (!('senderAccount' in data) || data.senderAccount == null || (data.senderAccount is string && data.senderAccount.size() <= 40))
+        && (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 500))
+        && (!('verifiedAt' in data) || data.verifiedAt == null);
+    }
+
+    // Payments Collection (Booking Deposits & Monthly Rent TrxID Verification)
+    match /payments/{paymentId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && (
+          resource.data.payerUid == request.auth.uid
+          || (request.auth.token.email != null && (
+            resource.data.payerEmail == request.auth.token.email
+            || resource.data.landlordEmail == request.auth.token.email
+          ))
+        ));
+
+      allow create: if isValidId(paymentId)
+        && isValidPayment(request.resource.data, paymentId);
+
+      // Only Admin or the receiving Landlord can verify/reject a payment status
+      allow update: if isValidId(paymentId)
+        && request.resource.data.id == paymentId
+        && request.resource.data.status in ['pending', 'verified', 'rejected']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'verifiedAt'])
+        && (
+          isAdmin()
+          || (isSignedIn()
+              && request.auth.token.email_verified == true
+              && request.auth.token.email == resource.data.landlordEmail)
+        );
+
+      allow delete: if isAdmin() && isValidId(paymentId);
+    }
+
+    function isValidNotification(data, notificationId) {
+      return data.keys().hasAll(['id', 'audience', 'type', 'title', 'message', 'read', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'recipientEmail', 'recipientUid', 'audience', 'type',
+          'title', 'message', 'listingId', 'inquiryId', 'paymentId', 'read', 'createdAt'
+        ])
+        && data.id == notificationId
+        && data.audience in ['user', 'admin', 'all']
+        && data.type in ['inquiry', 'booking_status', 'payment', 'chat', 'system']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 160
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 600
+        && data.read == false
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && (!('recipientEmail' in data) || data.recipientEmail == null || (data.recipientEmail is string && data.recipientEmail.size() <= 120))
+        && (!('recipientUid' in data) || data.recipientUid == null || (data.recipientUid is string && data.recipientUid.size() <= 128))
+        && (!('listingId' in data) || data.listingId == null || (data.listingId is string && data.listingId.size() <= 128))
+        && (!('inquiryId' in data) || data.inquiryId == null || (data.inquiryId is string && data.inquiryId.size() <= 128))
+        && (!('paymentId' in data) || data.paymentId == null || (data.paymentId is string && data.paymentId.size() <= 128));
+    }
+
+    // Real-Time In-App Notifications Collection
+    match /notifications/{notificationId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && (
+          resource.data.audience == 'all'
+          || resource.data.recipientUid == request.auth.uid
+          || (request.auth.token.email != null && resource.data.recipientEmail == request.auth.token.email)
+        ));
+
+      allow create: if isValidId(notificationId)
+        && isValidNotification(request.resource.data, notificationId);
+
+      allow update: if isValidId(notificationId)
+        && request.resource.data.id == notificationId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool
+        && (
+          isAdmin()
+          || (isSignedIn() && (
+            resource.data.audience == 'all'
+            || resource.data.recipientUid == request.auth.uid
+            || (request.auth.token.email != null && resource.data.recipientEmail == request.auth.token.email)
+          ))
+        );
+
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.recipientUid == request.auth.uid);
     }
   }
 }

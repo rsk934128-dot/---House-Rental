@@ -6,6 +6,8 @@ import {
   BarChart2, ArrowRightLeft, Users, Smartphone, Menu, ShieldCheck 
 } from 'lucide-react';
 import { MobileSidebar } from './MobileSidebar';
+import { NotificationBell } from './NotificationBell';
+import { AppNotification } from '../types';
 
 export type AppTab = 'browse' | 'post' | 'my-listings' | 'inquiries' | 'analytics' | 'admin';
 
@@ -21,6 +23,10 @@ interface NavbarProps {
   onOpenMultiAccount?: () => void;
   onOpenContacts?: () => void;
   onOpenApkGuide?: () => void;
+  notifications?: AppNotification[];
+  onMarkNotificationRead?: (notificationId: string) => void;
+  onMarkAllNotificationsRead?: () => void;
+  onSelectNotification?: (notification: AppNotification) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -34,7 +40,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenProfile,
   onOpenMultiAccount,
   onOpenContacts,
-  onOpenApkGuide
+  onOpenApkGuide,
+  notifications = [],
+  onMarkNotificationRead,
+  onMarkAllNotificationsRead,
+  onSelectNotification
 }) => {
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -187,9 +197,15 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
             </nav>
 
-            {/* Right Controls: Desktop actions & Mobile ৬০ বার (Sidebar) button */}
+            {/* Right Controls: Notification bell, Desktop actions & Mobile ৬০ বার (Sidebar) button */}
             <div className="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
-              
+              <NotificationBell
+                notifications={notifications}
+                onMarkAsRead={onMarkNotificationRead || (() => {})}
+                onMarkAllRead={onMarkAllNotificationsRead || (() => {})}
+                onSelectNotification={onSelectNotification || (() => {})}
+              />
+
               {/* Authenticated User Desktop controls */}
               {currentUser ? (
                 <div className="flex items-center space-x-1 sm:space-x-2">

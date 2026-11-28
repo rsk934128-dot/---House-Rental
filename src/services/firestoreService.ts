@@ -9,16 +9,28 @@ import {
   increment,
   onSnapshot,
   query,
-  orderBy
+  orderBy,
+  where
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
-import { HouseRentalListing, RentalInquiry, UserProfile, ChatMessage, AdminRoleRecord } from '../types';
+import {
+  HouseRentalListing,
+  RentalInquiry,
+  UserProfile,
+  ChatMessage,
+  AdminRoleRecord,
+  BookingPayment,
+  PaymentStatus,
+  AppNotification
+} from '../types';
 import { INITIAL_HOUSES } from '../data/mockListings';
 
 const LISTINGS_COLLECTION = 'listings';
 const INQUIRIES_COLLECTION = 'inquiries';
 const USERS_COLLECTION = 'users';
 const ADMINS_COLLECTION = 'admins';
+const PAYMENTS_COLLECTION = 'payments';
+const NOTIFICATIONS_COLLECTION = 'notifications';
 const MESSAGES_SUBCOLLECTION = 'messages';
 
 function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
@@ -401,3 +413,280 @@ export async function removeAdminRoleInFirestore(adminUid: string): Promise<void
   }
 }
 
+/**
+ * Sync user's saved wishlist IDs to their Firestore user profile
+ */
+export async function saveWishlistToFirestore(uid: string, wishlistIds: string[]): Promise<void> {
+  const docRef = doc(db, USERS_COLLECTION, uid);
+  try {
+    await setDoc(docRef, { uid, wishlistIds: wishlistIds.slice(0, 100) }, { merge: true });
+  } catch (error) {
+    console.warn(`Wishlist Firestore sync note for ${uid}:`, error);
+  }
+}
+
+/**
+ * Save a new booking deposit or rent payment to Firestore
+ */
+export async function savePaymentToFirestore(payment: BookingPayment): Promise<void> {
+  const docRef = doc(db, PAYMENTS_COLLECTION, payment.id);
+  const payload = stripUndefined({
+    ...payment,
+    status: 'pending' as PaymentStatus,
+    verifiedAt: undefined
+  } as unknown as Record<string, unknown>);
+  try {
+    await setDoc(docRef, payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `${PAYMENTS_COLLECTION}/${payment.id}`);
+  }
+}
+
+/**
+ * Admin or Landlord: Update payment verification status in Firestore
+ */
+export async function updatePaymentStatusInFirestore(
+  paymentId: string,
+  status: PaymentStatus
+): Promise<void> {
+  const docRef = doc(db, PAYMENTS_COLLECTION, paymentId);
+  const patch: Record<string, unknown> = {
+    status,
+    verifiedAt: status === 'verified' ? new Date().toISOString() : null
+  };
+  try {
+    await updateDoc(docRef, patch);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `${PAYMENTS_COLLECTION}/${paymentId}`);
+  }
+}
+
+/**
+ * Subscribe to real-time payments scoped safely by admin status or user email
+ */
+export function subscribeToPayments(
+  options: { isAdmin: boolean; userEmail?: string | null },
+  callback: (payments: BookingPayment[]) => void
+) {
+  if (!options.isAdmin && !options.userEmail) {
+    return () => {};
+  }
+
+  const mergeAndEmit = (mapRef: Map<string, BookingPayment>) => {
+    const items = Array.from(mapRef.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+    callback(items);
+  };
+
+  if (options.isAdmin) {
+    const paymentsCol = collection(db, PAYMENTS_COLLECTION);
+    return onSnapshot(
+      paymentsCol,
+      (snapshot) => {
+        const items: BookingPayment[] = [];
+        snapshot.forEach((docSnap) => {
+          items.push(docSnap.data() as BookingPayment);
+        });
+        items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        callback(items);
+      },
+      (error) => {
+        console.warn('Admin payments subscription note:', error.message);
+      }
+    );
+  }
+
+  const combinedMap = new Map<string, BookingPayment>();
+  const email = options.userEmail!.trim();
+
+  const payerQuery = query(
+    collection(db, PAYMENTS_COLLECTION),
+    where('payerEmail', '==', email)
+  );
+  const landlordQuery = query(
+    collection(db, PAYMENTS_COLLECTION),
+    where('landlordEmail', '==', email)
+  );
+
+  const unsubPayer = onSnapshot(
+    payerQuery,
+    (snapshot) => {
+      snapshot.forEach((docSnap) => {
+        combinedMap.set(docSnap.id, docSnap.data() as BookingPayment);
+      });
+      mergeAndEmit(combinedMap);
+    },
+    (error) => {
+      console.warn('Payer payments subscription note:', error.message);
+    }
+  );
+
+  const unsubLandlord = onSnapshot(
+    landlordQuery,
+    (snapshot) => {
+      snapshot.forEach((docSnap) => {
+        combinedMap.set(docSnap.id, docSnap.data() as BookingPayment);
+      });
+      mergeAndEmit(combinedMap);
+    },
+    (error) => {
+      console.warn('Landlord payments subscription note:', error.message);
+    }
+  );
+
+  return () => {
+    unsubPayer();
+    unsubLandlord();
+  };
+}
+
+/**
+ * Create a real-time in-app notification in Firestore
+ */
+export async function createNotificationInFirestore(
+  notification: AppNotification
+): Promise<void> {
+  const docRef = doc(db, NOTIFICATIONS_COLLECTION, notification.id);
+  const payload = stripUndefined({
+    ...notification,
+    read: false,
+    title: notification.title.trim().slice(0, 160),
+    message: notification.message.trim().slice(0, 600)
+  } as unknown as Record<string, unknown>);
+  try {
+    await setDoc(docRef, payload);
+  } catch (error) {
+    console.warn(`Notification Firestore write note for ${notification.id}:`, error);
+  }
+}
+
+/**
+ * Mark a single notification as read in Firestore
+ */
+export async function markNotificationReadInFirestore(
+  notificationId: string
+): Promise<void> {
+  const docRef = doc(db, NOTIFICATIONS_COLLECTION, notificationId);
+  try {
+    await updateDoc(docRef, { read: true });
+  } catch (error) {
+    console.warn(`Notification read update note for ${notificationId}:`, error);
+  }
+}
+
+/**
+ * Mark multiple notifications as read in Firestore
+ */
+export async function markAllNotificationsReadInFirestore(
+  notificationIds: string[]
+): Promise<void> {
+  await Promise.all(
+    notificationIds.map((id) => markNotificationReadInFirestore(id))
+  );
+}
+
+/**
+ * Subscribe to real-time notifications scoped by admin role or recipient email/broadcast
+ */
+export function subscribeToNotifications(
+  options: { isAdmin: boolean; userEmail?: string | null; userUid?: string | null },
+  callback: (notifications: AppNotification[]) => void
+) {
+  if (!options.isAdmin && !options.userEmail && !options.userUid) {
+    return () => {};
+  }
+
+  if (options.isAdmin) {
+    const colRef = collection(db, NOTIFICATIONS_COLLECTION);
+    return onSnapshot(
+      colRef,
+      (snapshot) => {
+        const items: AppNotification[] = [];
+        snapshot.forEach((docSnap) => {
+          items.push(docSnap.data() as AppNotification);
+        });
+        items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        callback(items);
+      },
+      (error) => {
+        console.warn('Admin notifications subscription note:', error.message);
+      }
+    );
+  }
+
+  const merged = new Map<string, AppNotification>();
+  const emit = () => {
+    const list = Array.from(merged.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+    callback(list);
+  };
+
+  const unsubs: (() => void)[] = [];
+
+  if (options.userEmail) {
+    const emailQuery = query(
+      collection(db, NOTIFICATIONS_COLLECTION),
+      where('recipientEmail', '==', options.userEmail.trim())
+    );
+    unsubs.push(
+      onSnapshot(
+        emailQuery,
+        (snapshot) => {
+          snapshot.forEach((docSnap) => {
+            merged.set(docSnap.id, docSnap.data() as AppNotification);
+          });
+          emit();
+        },
+        (error) => {
+          console.warn('Email notifications subscription note:', error.message);
+        }
+      )
+    );
+  }
+
+  if (options.userUid) {
+    const uidQuery = query(
+      collection(db, NOTIFICATIONS_COLLECTION),
+      where('recipientUid', '==', options.userUid)
+    );
+    unsubs.push(
+      onSnapshot(
+        uidQuery,
+        (snapshot) => {
+          snapshot.forEach((docSnap) => {
+            merged.set(docSnap.id, docSnap.data() as AppNotification);
+          });
+          emit();
+        },
+        (error) => {
+          console.warn('UID notifications subscription note:', error.message);
+        }
+      )
+    );
+  }
+
+  const broadcastQuery = query(
+    collection(db, NOTIFICATIONS_COLLECTION),
+    where('audience', '==', 'all')
+  );
+  unsubs.push(
+    onSnapshot(
+      broadcastQuery,
+      (snapshot) => {
+        snapshot.forEach((docSnap) => {
+          merged.set(docSnap.id, docSnap.data() as AppNotification);
+        });
+        emit();
+      },
+      (error) => {
+        console.warn('Broadcast notifications subscription note:', error.message);
+      }
+    )
+  );
+
+  return () => {
+    unsubs.forEach((fn) => fn());
+  };
+}

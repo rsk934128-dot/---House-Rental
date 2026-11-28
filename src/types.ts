@@ -98,6 +98,7 @@ export interface FilterState {
   hasParking: boolean;
   sortBy: 'latest' | 'rent_low_to_high' | 'rent_high_to_low' | 'featured';
   featuredOnly?: boolean;
+  wishlistOnly?: boolean;
 }
 
 export interface UserProfile {
@@ -115,6 +116,7 @@ export interface UserProfile {
   notificationEmail?: boolean;
   dailyEmailSummary?: boolean; // Toggle daily email summaries of new inquiries for listings
   verifiedIdentity?: boolean;
+  wishlistIds?: string[];
   joinedAt: string;
 }
 
@@ -149,3 +151,51 @@ export interface AdminRoleRecord {
   addedBy?: string;
   addedAt: string;
 }
+
+export type PaymentMethod = 'bKash' | 'Nagad' | 'Rocket' | 'Card';
+export type PaymentType = 'advance_booking' | 'monthly_rent';
+export type PaymentStatus = 'pending' | 'verified' | 'rejected';
+
+export interface BookingPayment {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  inquiryId?: string;
+  payerUid?: string;
+  payerName: string;
+  payerPhone: string;
+  payerEmail: string;
+  landlordEmail: string;
+  method: PaymentMethod;
+  paymentType: PaymentType;
+  amount: number;
+  trxId: string;
+  senderAccount?: string;
+  notes?: string;
+  status: PaymentStatus;
+  createdAt: string;
+  verifiedAt?: string;
+}
+
+export type AppNotificationType =
+  | 'inquiry'
+  | 'booking_status'
+  | 'payment'
+  | 'chat'
+  | 'system';
+
+export interface AppNotification {
+  id: string;
+  recipientEmail?: string;
+  recipientUid?: string;
+  audience: 'user' | 'admin' | 'all';
+  type: AppNotificationType;
+  title: string;
+  message: string;
+  listingId?: string;
+  inquiryId?: string;
+  paymentId?: string;
+  read: boolean;
+  createdAt: string;
+}
+

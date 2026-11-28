@@ -11,7 +11,8 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        manifestFilename: 'manifest.json',
+        injectRegister: false,
+        manifest: false,
         includeAssets: [
           'favicon.svg',
           'favicon.png',
@@ -20,46 +21,14 @@ export default defineConfig(() => {
           'icon-512.png',
           'pwa-maskable-512x512.png',
           'logo.jpg',
+          'manifest.json',
         ],
-        manifest: {
-          id: '/',
-          name: 'বাসা বাড়ি ভাড়া - House Rental',
-          short_name: 'বাসা ভাড়া',
-          description:
-            'বাড়িওয়ালা ও ভাড়াটিয়াদের জন্য বাড়ি ভাড়া দেওয়া ও নেওয়ার প্ল্যাটফর্ম। ছবি আপলোড, লোকেশন ও যোগাযোগের সম্পূর্ণ সমাধান।',
-          theme_color: '#059669',
-          background_color: '#ffffff',
-          display: 'standalone',
-          orientation: 'portrait-primary',
-          start_url: '/',
-          scope: '/',
-          lang: 'bn',
-          dir: 'ltr',
-          prefer_related_applications: false,
-          categories: ['lifestyle', 'utilities', 'business'],
-          icons: [
-            {
-              src: '/icon-192.png',
-              sizes: '192x192',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: '/icon-512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'any',
-            },
-            {
-              src: '/pwa-maskable-512x512.png',
-              sizes: '512x512',
-              type: 'image/png',
-              purpose: 'maskable',
-            },
-          ],
-        },
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          cleanupOutdatedCaches: true,
+          skipWaiting: true,
+          clientsClaim: true,
+          navigateFallbackDenylist: [/^\/api/, /^\/__/, /\/[^/?]+\.[^/]+$/],
           globPatterns: ['**/*.{js,css,html,ico,png,jpg,svg,woff,woff2}'],
           runtimeCaching: [
             {
@@ -93,8 +62,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
-          type: 'module',
+          enabled: false,
         },
       }),
     ],

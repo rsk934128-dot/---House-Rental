@@ -1,6 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { User } from 'firebase/auth';
-import { HouseRentalListing, RentalInquiry, FilterState, UserProfile, AdminRoleRecord } from './types';
+import {
+  HouseRentalListing,
+  RentalInquiry,
+  FilterState,
+  UserProfile,
+  AdminRoleRecord,
+  BookingPayment,
+  PaymentStatus,
+  AppNotification,
+  ChatMessage
+} from './types';
 import { INITIAL_HOUSES } from './data/mockListings';
 import { initAuth } from './services/auth';
 import { testFirestoreConnection } from './services/firebase';
@@ -21,7 +31,15 @@ import {
   subscribeToAllUsers,
   subscribeToAdmins,
   addAdminRoleInFirestore,
-  removeAdminRoleInFirestore
+  removeAdminRoleInFirestore,
+  saveWishlistToFirestore,
+  savePaymentToFirestore,
+  updatePaymentStatusInFirestore,
+  subscribeToPayments,
+  createNotificationInFirestore,
+  markNotificationReadInFirestore,
+  markAllNotificationsReadInFirestore,
+  subscribeToNotifications
 } from './services/firestoreService';
 import { Navbar, AppTab } from './components/Navbar';
 import { FilterBar } from './components/FilterBar';
@@ -42,6 +60,7 @@ import { GoogleLoginModal } from './components/GoogleLoginModal';
 import { InquiryChatModal } from './components/InquiryChatModal';
 import { BrowseListingsMap } from './components/BrowseListingsMap';
 import { AdminPanelView } from './components/AdminPanelView';
+import { PaymentModal } from './components/PaymentModal';
 import { clusterHouseListings } from './utils/mapClustering';
 import { isUserAdmin } from './utils/adminConfig';
 import { 
@@ -53,6 +72,61 @@ import {
 const LOCAL_STORAGE_LISTINGS_KEY = 'bd_house_rental_listings_v2';
 const LEGACY_STORAGE_LISTINGS_KEY = 'bd_house_rental_listings_v1';
 const LOCAL_STORAGE_INQUIRIES_KEY = 'bd_house_rental_inquiries_v1';
+const LOCAL_STORAGE_PAYMENTS_KEY = 'bd_house_rental_payments_v1';
+const LOCAL_STORAGE_NOTIFICATIONS_KEY = 'bd_house_rental_notifications_v1';
+
+const FALLBACK_HOUSE_IMAGE =
+  'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=800&q=80';
+
+function sanitizeListings(raw: unknown): HouseRentalListing[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, any> => Boolean(item && typeof item === 'object' && item.id))
+    .map((item) => ({
+      ...item,
+      id: String(item.id),
+      title: typeof item.title === 'string' ? item.title : 'বাসা ভাড়ার বিজ্ঞাপন',
+      propertyType: item.propertyType || 'family',
+      rentAmount: Number.isFinite(Number(item.rentAmount)) ? Number(item.rentAmount) : 0,
+      advanceDeposit: Number.isFinite(Number(item.advanceDeposit)) ? Number(item.advanceDeposit) : 0,
+      serviceCharge: Number.isFinite(Number(item.serviceCharge)) ? Number(item.serviceCharge) : 0,
+      area: typeof item.area === 'string' && item.area ? item.area : 'ঢাকা',
+      city: typeof item.city === 'string' && item.city ? item.city : 'ঢাকা',
+      fullAddress: typeof item.fullAddress === 'string' ? item.fullAddress : '',
+      bedrooms: Number.isFinite(Number(item.bedrooms)) ? Number(item.bedrooms) : 1,
+      bathrooms: Number.isFinite(Number(item.bathrooms)) ? Number(item.bathrooms) : 1,
+      balconies: Number.isFinite(Number(item.balconies)) ? Number(item.balconies) : 0,
+      sizeSqFt: Number.isFinite(Number(item.sizeSqFt)) ? Number(item.sizeSqFt) : 0,
+      floor: typeof item.floor === 'string' ? item.floor : '১ম তলা',
+      gasFacility: item.gasFacility || 'line',
+      waterSupply: Boolean(item.waterSupply ?? true),
+      lift: Boolean(item.lift),
+      generator: Boolean(item.generator),
+      cctv: Boolean(item.cctv),
+      wifi: Boolean(item.wifi),
+      securityGuard: Boolean(item.securityGuard),
+      parking: item.parking || 'none',
+      availableFrom: typeof item.availableFrom === 'string' ? item.availableFrom : 'তাৎক্ষণিক',
+      description: typeof item.description === 'string' ? item.description : '',
+      images:
+        Array.isArray(item.images) && item.images.length > 0
+          ? item.images.filter((img): img is string => typeof img === 'string' && img.length > 0)
+          : [FALLBACK_HOUSE_IMAGE],
+      landlordName: typeof item.landlordName === 'string' ? item.landlordName : 'বাড়িওয়ালা',
+      landlordPhone: typeof item.landlordPhone === 'string' ? item.landlordPhone : '',
+      landlordEmail: typeof item.landlordEmail === 'string' ? item.landlordEmail : '',
+      createdAt: typeof item.createdAt === 'string' ? item.createdAt : new Date().toISOString(),
+      isAvailable: item.isAvailable !== false,
+    }));
+}
+
+function sanitizeInquiries(raw: unknown): RentalInquiry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (item): item is RentalInquiry =>
+      Boolean(item && typeof item === 'object' && typeof item.id === 'string' && typeof item.listingId === 'string')
+  );
+}
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -64,17 +138,20 @@ export default function App() {
     try {
       const savedV2 = localStorage.getItem(LOCAL_STORAGE_LISTINGS_KEY);
       if (savedV2) {
-        return JSON.parse(savedV2);
+        const parsedV2 = sanitizeListings(JSON.parse(savedV2));
+        if (parsedV2.length > 0) return parsedV2;
       }
       const savedV1 = localStorage.getItem(LEGACY_STORAGE_LISTINGS_KEY);
       if (savedV1) {
-        const parsedV1: HouseRentalListing[] = JSON.parse(savedV1);
-        const existingIds: Record<string, boolean> = {};
-        parsedV1.forEach((item) => {
-          existingIds[item.id] = true;
-        });
-        const newDefaults = INITIAL_HOUSES.filter((item) => !existingIds[item.id]);
-        return [...parsedV1, ...newDefaults];
+        const parsedV1 = sanitizeListings(JSON.parse(savedV1));
+        if (parsedV1.length > 0) {
+          const existingIds: Record<string, boolean> = {};
+          parsedV1.forEach((item) => {
+            existingIds[item.id] = true;
+          });
+          const newDefaults = INITIAL_HOUSES.filter((item) => !existingIds[item.id]);
+          return [...parsedV1, ...newDefaults];
+        }
       }
     } catch (e) {
       console.warn('Failed to load listings from storage:', e);
@@ -87,7 +164,8 @@ export default function App() {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_INQUIRIES_KEY);
       if (saved) {
-        return JSON.parse(saved);
+        const parsed = sanitizeInquiries(JSON.parse(saved));
+        if (parsed.length > 0) return parsed;
       }
     } catch (e) {
       console.warn('Failed to load inquiries from storage:', e);
@@ -122,6 +200,10 @@ export default function App() {
   const [isApkGuideModalOpen, setIsApkGuideModalOpen] = useState<boolean>(false);
   const [isGoogleLoginModalOpen, setIsGoogleLoginModalOpen] = useState<boolean>(false);
   const [activeChatInquiry, setActiveChatInquiry] = useState<RentalInquiry | null>(null);
+  const [paymentTarget, setPaymentTarget] = useState<{
+    listing: HouseRentalListing;
+    inquiry?: RentalInquiry;
+  } | null>(null);
   const [contactToSave, setContactToSave] = useState<{
     name: string;
     phone: string;
@@ -132,6 +214,52 @@ export default function App() {
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [delegatedAdmins, setDelegatedAdmins] = useState<AdminRoleRecord[]>([]);
   const [usersDirectory, setUsersDirectory] = useState<UserProfile[]>([]);
+  const [payments, setPayments] = useState<BookingPayment[]>(() => {
+    try {
+      const saved = localStorage.getItem(LOCAL_STORAGE_PAYMENTS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+    } catch (e) {
+      console.warn('Failed to parse payments from storage:', e);
+    }
+    return [];
+  });
+  const [notifications, setNotifications] = useState<AppNotification[]>(() => {
+    try {
+      const saved = localStorage.getItem(LOCAL_STORAGE_NOTIFICATIONS_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+    } catch (e) {
+      console.warn('Failed to parse notifications from storage:', e);
+    }
+    return [
+      {
+        id: 'notif-welcome-1',
+        audience: 'all',
+        type: 'system',
+        title: 'বাসা বাড়ি ভাড়া প্ল্যাটফর্মে স্বাগতম',
+        message: 'নতুন বাসা বুকিং, bKash/Nagad পেমেন্ট ও চ্যাট নোটিফিকেশন এখানে তাৎক্ষণিক দেখতে পাবেন।',
+        read: false,
+        createdAt: new Date().toISOString()
+      }
+    ];
+  });
+  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('user_wishlist');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : [];
+      }
+    } catch (e) {
+      console.warn('Failed to parse wishlist from storage:', e);
+    }
+    return [];
+  });
 
   // Filters state
   const [filters, setFilters] = useState<FilterState>({
@@ -145,7 +273,8 @@ export default function App() {
     hasLift: false,
     hasParking: false,
     sortBy: 'latest',
-    featuredOnly: false
+    featuredOnly: false,
+    wishlistOnly: false
   });
 
   // Save to localStorage
@@ -165,21 +294,39 @@ export default function App() {
     }
   }, [inquiries]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(LOCAL_STORAGE_PAYMENTS_KEY, JSON.stringify(payments));
+    } catch (e) {
+      console.warn('Failed to save payments to localStorage:', e);
+    }
+  }, [payments]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LOCAL_STORAGE_NOTIFICATIONS_KEY, JSON.stringify(notifications.slice(0, 50)));
+    } catch (e) {
+      console.warn('Failed to save notifications to localStorage:', e);
+    }
+  }, [notifications]);
+
   // Firebase Firestore connection & realtime listeners
   useEffect(() => {
     testFirestoreConnection();
 
     // Subscribe to realtime listings from Firestore
     const unsubListings = subscribeToListings((remoteListings) => {
-      if (remoteListings && remoteListings.length > 0) {
-        setListings(remoteListings);
+      const sanitized = sanitizeListings(remoteListings);
+      if (sanitized.length > 0) {
+        setListings(sanitized);
       }
     });
 
     // Subscribe to realtime inquiries from Firestore
     const unsubInquiries = subscribeToInquiries((remoteInquiries) => {
-      if (remoteInquiries) {
-        setInquiries(remoteInquiries);
+      const sanitized = sanitizeInquiries(remoteInquiries);
+      if (sanitized.length > 0 || (Array.isArray(remoteInquiries) && remoteInquiries.length === 0)) {
+        setInquiries(sanitized);
       }
     });
 
@@ -218,6 +365,17 @@ export default function App() {
           unsubProfile = subscribeToUserProfile(user.uid, (existingProfile) => {
             if (existingProfile) {
               setUserProfile(existingProfile);
+              if (Array.isArray(existingProfile.wishlistIds) && existingProfile.wishlistIds.length > 0) {
+                setWishlistIds((prev) => {
+                  const merged = Array.from(new Set([...prev, ...(existingProfile.wishlistIds || [])]));
+                  try {
+                    localStorage.setItem('user_wishlist', JSON.stringify(merged));
+                  } catch {
+                    // ignore storage quota errors
+                  }
+                  return merged;
+                });
+              }
             } else {
               // Create default profile document
               const initialProfile: UserProfile = {
@@ -283,6 +441,44 @@ export default function App() {
     };
   }, [isAdmin]);
 
+  // Real-time Payments & Notifications Firestore subscriptions
+  useEffect(() => {
+    if (!currentUser && !isAdmin) return;
+
+    const unsubPayments = subscribeToPayments(
+      { isAdmin, userEmail: currentUser?.email },
+      (remotePayments) => {
+        setPayments((prev) => {
+          const map = new Map<string, BookingPayment>();
+          prev.forEach((p) => map.set(p.id, p));
+          remotePayments.forEach((p) => map.set(p.id, p));
+          return Array.from(map.values()).sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        });
+      }
+    );
+
+    const unsubNotifications = subscribeToNotifications(
+      { isAdmin, userEmail: currentUser?.email, userUid: currentUser?.uid },
+      (remoteNotifs) => {
+        setNotifications((prev) => {
+          const map = new Map<string, AppNotification>();
+          prev.forEach((n) => map.set(n.id, n));
+          remoteNotifs.forEach((n) => map.set(n.id, n));
+          return Array.from(map.values()).sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+        });
+      }
+    );
+
+    return () => {
+      if (typeof unsubPayments === 'function') unsubPayments();
+      if (typeof unsubNotifications === 'function') unsubNotifications();
+    };
+  }, [currentUser?.uid, currentUser?.email, isAdmin]);
+
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
@@ -328,6 +524,24 @@ export default function App() {
     }
   };
 
+  // Emit an in-app notification locally and persist to Firestore
+  const emitNotification = async (
+    payload: Omit<AppNotification, 'id' | 'read' | 'createdAt'>
+  ) => {
+    const newNotif: AppNotification = {
+      ...payload,
+      id: `notif-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      read: false,
+      createdAt: new Date().toISOString()
+    };
+    setNotifications((prev) => [newNotif, ...prev]);
+    try {
+      await createNotificationInFirestore(newNotif);
+    } catch (e) {
+      console.warn('Notification cloud sync note:', e);
+    }
+  };
+
   // Add new inquiry handler
   const handleNewInquiry = async (inquiry: RentalInquiry) => {
     setInquiries(prev => [inquiry, ...prev]);
@@ -337,6 +551,15 @@ export default function App() {
         ? 'আপনার আবেদন জমা হয়েছে এবং বাড়িওয়ালার Gmail এ নোটিফিকেশন পৌঁছে গেছে!'
         : 'আপনার আবেদন সফলভাবে বাড়িওয়ালার কাছে জমা হয়েছে!'
     );
+    emitNotification({
+      audience: 'user',
+      recipientEmail: inquiry.landlordEmail,
+      type: 'inquiry',
+      title: 'নতুন ভাড়া আবেদন এসেছে',
+      message: `${inquiry.tenantName} "${inquiry.listingTitle}" বাসার জন্য আবেদন করেছেন।`,
+      listingId: inquiry.listingId,
+      inquiryId: inquiry.id
+    });
     try {
       await saveInquiryToFirestore(inquiry);
     } catch (e) {
@@ -346,15 +569,188 @@ export default function App() {
 
   // Update inquiry status
   const handleUpdateInquiryStatus = async (id: string, newStatus: 'pending' | 'contacted' | 'booked' | 'rejected') => {
+    const targetInquiry = inquiries.find((inq) => inq.id === id);
     setInquiries(prev =>
       prev.map(inq => (inq.id === id ? { ...inq, status: newStatus } : inq))
     );
     showToast('আবেদনের স্ট্যাটাস হালনাগাদ করা হয়েছে।');
+
+    if (targetInquiry) {
+      const statusTextMap: Record<RentalInquiry['status'], string> = {
+        pending: 'অপেক্ষমান',
+        contacted: 'যোগাযোগ সম্পন্ন',
+        booked: 'ভাড়া নিশ্চিত (বুকড)',
+        rejected: 'বাতিল'
+      };
+      emitNotification({
+        audience: 'user',
+        recipientEmail: targetInquiry.tenantEmail,
+        recipientUid: targetInquiry.tenantUid,
+        type: 'booking_status',
+        title: `আবেদনের স্ট্যাটাস: ${statusTextMap[newStatus]}`,
+        message: `"${targetInquiry.listingTitle}" বাসায় আপনার আবেদনের অবস্থা "${statusTextMap[newStatus]}" হিসেবে আপডেট করা হয়েছে।`,
+        listingId: targetInquiry.listingId,
+        inquiryId: targetInquiry.id
+      });
+    }
+
     try {
       await updateInquiryStatusInFirestore(id, newStatus);
     } catch (e) {
       console.warn('Inquiry status updated locally, syncing cloud:', e);
     }
+  };
+
+  // Booking Payment submission handler
+  const handlePaymentSuccess = async (payment: BookingPayment) => {
+    setPayments((prev) => [payment, ...prev.filter((p) => p.id !== payment.id)]);
+    showToast(`৳ ${payment.amount.toLocaleString('en-US')} (${payment.method}) পেমেন্ট তথ্য জমা হয়েছে!`);
+
+    emitNotification({
+      audience: 'user',
+      recipientEmail: payment.landlordEmail,
+      type: 'payment',
+      title: `নতুন ${payment.method} পেমেন্ট জমা হয়েছে`,
+      message: `${payment.payerName} ৳${payment.amount.toLocaleString('en-US')} জমা দিয়েছেন (TrxID: ${payment.trxId}) — অনুগ্রহ করে যাচাই করুন।`,
+      listingId: payment.listingId,
+      inquiryId: payment.inquiryId,
+      paymentId: payment.id
+    });
+
+    try {
+      await savePaymentToFirestore(payment);
+    } catch (e) {
+      console.warn('Payment saved locally, Firestore sync note:', e);
+    }
+
+    // Automatically advance linked pending inquiry status in Firestore to 'contacted'
+    const linkedInquiry = inquiries.find(
+      (inq) =>
+        inq.id === payment.inquiryId ||
+        (inq.listingId === payment.listingId &&
+          inq.tenantEmail?.toLowerCase() === payment.payerEmail.toLowerCase())
+    );
+    if (linkedInquiry && linkedInquiry.status === 'pending') {
+      setInquiries((prev) =>
+        prev.map((inq) =>
+          inq.id === linkedInquiry.id ? { ...inq, status: 'contacted' } : inq
+        )
+      );
+      try {
+        await updateInquiryStatusInFirestore(linkedInquiry.id, 'contacted');
+      } catch (e) {
+        console.warn('Linked inquiry status Firestore sync note:', e);
+      }
+    }
+  };
+
+  // Admin / Landlord verify or reject payment
+  const handleUpdatePaymentStatus = async (paymentId: string, status: PaymentStatus) => {
+    const targetPayment = payments.find((p) => p.id === paymentId);
+    const verifiedAt = status === 'verified' ? new Date().toISOString() : undefined;
+
+    setPayments((prev) =>
+      prev.map((p) => (p.id === paymentId ? { ...p, status, verifiedAt } : p))
+    );
+    showToast(
+      status === 'verified'
+        ? 'পেমেন্ট TrxID সফলভাবে যাচাইকৃত হিসেবে চিহ্নিত হয়েছে।'
+        : 'পেমেন্ট স্ট্যাটাস বাতিল করা হয়েছে।'
+    );
+
+    if (targetPayment) {
+      emitNotification({
+        audience: 'user',
+        recipientEmail: targetPayment.payerEmail,
+        recipientUid: targetPayment.payerUid,
+        type: 'payment',
+        title: status === 'verified' ? 'পেমেন্ট যাচাই সম্পন্ন হয়েছে' : 'পেমেন্ট যাচাই বাতিল হয়েছে',
+        message: `"${targetPayment.listingTitle}" বাসার ৳${targetPayment.amount.toLocaleString('en-US')} (TrxID: ${targetPayment.trxId}) ${status === 'verified' ? 'অনুমোদিত হয়েছে।' : 'বাতিল হিসেবে চিহ্নিত হয়েছে।' }`,
+        listingId: targetPayment.listingId,
+        inquiryId: targetPayment.inquiryId,
+        paymentId: targetPayment.id
+      });
+    }
+
+    try {
+      await updatePaymentStatusInFirestore(paymentId, status);
+    } catch (e) {
+      console.warn('Payment status updated locally, Firestore sync note:', e);
+    }
+
+    // When a payment is verified, confirm the linked inquiry status as 'booked' in Firestore
+    if (status === 'verified' && targetPayment) {
+      const linkedInquiry = inquiries.find(
+        (inq) =>
+          inq.id === targetPayment.inquiryId ||
+          (inq.listingId === targetPayment.listingId &&
+            inq.tenantEmail?.toLowerCase() === targetPayment.payerEmail.toLowerCase())
+      );
+      if (linkedInquiry && linkedInquiry.status !== 'booked') {
+        setInquiries((prev) =>
+          prev.map((inq) =>
+            inq.id === linkedInquiry.id ? { ...inq, status: 'booked' } : inq
+          )
+        );
+        try {
+          await updateInquiryStatusInFirestore(linkedInquiry.id, 'booked');
+        } catch (e) {
+          console.warn('Booked inquiry status Firestore sync note:', e);
+        }
+      }
+    }
+  };
+
+  const handleMarkNotificationRead = async (notificationId: string) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === notificationId ? { ...n, read: true } : n))
+    );
+    await markNotificationReadInFirestore(notificationId);
+  };
+
+  const handleMarkAllNotificationsRead = async () => {
+    const unreadIds = notifications.filter((n) => !n.read).map((n) => n.id);
+    if (unreadIds.length === 0) return;
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    await markAllNotificationsReadInFirestore(unreadIds);
+  };
+
+  const handleSelectNotification = (notification: AppNotification) => {
+    if (notification.type === 'payment') {
+      setActiveTab(isAdmin ? 'admin' : 'inquiries');
+      return;
+    }
+    if (notification.type === 'inquiry' || notification.type === 'booking_status' || notification.type === 'chat') {
+      setActiveTab('inquiries');
+      if (notification.inquiryId) {
+        const targetInq = inquiries.find((i) => i.id === notification.inquiryId);
+        if (targetInq && notification.type === 'chat') {
+          setActiveChatInquiry(targetInq);
+        }
+      }
+      return;
+    }
+    if (notification.listingId) {
+      const targetListing = listings.find((l) => l.id === notification.listingId);
+      if (targetListing) {
+        handleSelectListing(targetListing);
+      }
+    }
+  };
+
+  const handleChatMessageSent = (inquiry: RentalInquiry, msg: ChatMessage) => {
+    const targetEmail =
+      msg.senderRole === 'landlord' ? inquiry.tenantEmail : inquiry.landlordEmail;
+    emitNotification({
+      audience: 'user',
+      recipientEmail: targetEmail,
+      recipientUid: msg.senderRole === 'landlord' ? inquiry.tenantUid : inquiry.landlordUid,
+      type: 'chat',
+      title: `${msg.senderName} নতুন বার্তা পাঠিয়েছেন`,
+      message: msg.text.slice(0, 140),
+      listingId: inquiry.listingId,
+      inquiryId: inquiry.id
+    });
   };
 
   // Select listing with automatic view count increment
@@ -441,16 +837,41 @@ export default function App() {
     showToast('এডমিন অ্যাক্সেস প্রত্যাহার করা হয়েছে।');
   };
 
+  // Toggle listing in user wishlist (persisted in localStorage + Firestore when signed in)
+  const handleToggleWishlist = (listingId: string) => {
+    const exists = wishlistIds.includes(listingId);
+    const updated = exists
+      ? wishlistIds.filter((id) => id !== listingId)
+      : [...wishlistIds, listingId];
+
+    setWishlistIds(updated);
+    try {
+      localStorage.setItem('user_wishlist', JSON.stringify(updated));
+    } catch (e) {
+      console.warn('Wishlist localStorage note:', e);
+    }
+
+    if (currentUser?.uid) {
+      saveWishlistToFirestore(currentUser.uid, updated);
+    }
+
+    showToast(
+      exists
+        ? 'পছন্দের তালিকা থেকে সরানো হয়েছে।'
+        : 'বাসাটি পছন্দের তালিকায় (Wishlist) সেভ হয়েছে!'
+    );
+  };
+
   // Filter listings
   const filteredListings = useMemo(() => {
     return listings.filter(item => {
       // Search query
       if (filters.searchQuery.trim()) {
         const q = filters.searchQuery.toLowerCase();
-        const matchesTitle = item.title.toLowerCase().includes(q);
-        const matchesArea = item.area.toLowerCase().includes(q);
-        const matchesAddress = item.fullAddress.toLowerCase().includes(q);
-        const matchesLandmark = item.landmark?.toLowerCase().includes(q);
+        const matchesTitle = (item.title || '').toLowerCase().includes(q);
+        const matchesArea = (item.area || '').toLowerCase().includes(q);
+        const matchesAddress = (item.fullAddress || '').toLowerCase().includes(q);
+        const matchesLandmark = (item.landmark || '').toLowerCase().includes(q);
         if (!matchesTitle && !matchesArea && !matchesAddress && !matchesLandmark) {
           return false;
         }
@@ -492,6 +913,11 @@ export default function App() {
         return false;
       }
 
+      // Wishlist only
+      if (filters.wishlistOnly && !wishlistIds.includes(item.id)) {
+        return false;
+      }
+
       return true;
     }).sort((a, b) => {
       if (filters.sortBy === 'featured') {
@@ -511,7 +937,7 @@ export default function App() {
       // 'latest' default
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [listings, filters]);
+  }, [listings, filters, wishlistIds]);
 
   const browseClusterCount = useMemo(
     () => clusterHouseListings(filteredListings, 12, 64).length,
@@ -522,12 +948,23 @@ export default function App() {
   const myListings = useMemo(() => {
     if (currentUser?.email) {
       return listings.filter(
-        l => l.landlordEmail.toLowerCase() === currentUser.email?.toLowerCase()
+        l => (l.landlordEmail || '').toLowerCase() === currentUser.email?.toLowerCase()
       );
     }
     // Fallback: show first 2 or created
     return listings.slice(0, 2);
   }, [listings, currentUser]);
+
+  const visibleNotifications = useMemo(() => {
+    if (isAdmin || !currentUser) return notifications;
+    const email = currentUser.email?.toLowerCase();
+    return notifications.filter(
+      (n) =>
+        n.audience === 'all' ||
+        (n.recipientUid && n.recipientUid === currentUser.uid) ||
+        (email && n.recipientEmail?.toLowerCase() === email)
+    );
+  }, [notifications, isAdmin, currentUser]);
 
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-slate-50 flex flex-col selection:bg-emerald-100 selection:text-emerald-900">
@@ -551,6 +988,10 @@ export default function App() {
           setIsContactsModalOpen(true);
         }}
         onOpenApkGuide={() => setIsApkGuideModalOpen(true)}
+        notifications={visibleNotifications}
+        onMarkNotificationRead={handleMarkNotificationRead}
+        onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+        onSelectNotification={handleSelectNotification}
       />
 
       {/* Toast Alert */}
@@ -608,6 +1049,7 @@ export default function App() {
               filters={filters}
               setFilters={setFilters}
               totalResults={filteredListings.length}
+              wishlistCount={wishlistIds.length}
             />
 
             {/* View Switcher: List Grid vs Clustered Map */}
@@ -680,6 +1122,8 @@ export default function App() {
                       listing={listing}
                       onSelect={(l) => handleSelectListing(l)}
                       onOpenInquiry={(l) => setInquiryListing(l)}
+                      isWishlisted={wishlistIds.includes(listing.id)}
+                      onToggleWishlist={handleToggleWishlist}
                     />
                   ))}
                 </div>
@@ -789,7 +1233,7 @@ export default function App() {
                   >
                     <div className="flex items-center space-x-4 w-full sm:w-auto">
                       <img
-                        src={item.images[0]}
+                        src={item.images?.[0] || FALLBACK_HOUSE_IMAGE}
                         alt={item.title}
                         className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 border border-slate-100"
                       />
@@ -816,7 +1260,7 @@ export default function App() {
                           <span className="truncate">{item.fullAddress}</span>
                         </p>
                         <p className="text-xs font-bold text-emerald-700 mt-1">
-                          ৳ {item.rentAmount.toLocaleString('bn-BD')} /মাস • {item.bedrooms} বেড • {item.sizeSqFt} স্কয়ারফিট
+                          ৳ {(Number(item.rentAmount) || 0).toLocaleString('bn-BD')} /মাস • {item.bedrooms} বেড • {item.sizeSqFt} স্কয়ারফিট
                         </p>
                       </div>
                     </div>
@@ -848,8 +1292,19 @@ export default function App() {
         {activeTab === 'inquiries' && (
           <InquiriesView
             inquiries={inquiries}
+            payments={payments}
             onUpdateStatus={handleUpdateInquiryStatus}
+            onUpdatePaymentStatus={handleUpdatePaymentStatus}
+            currentUserEmail={currentUser?.email}
+            isAdmin={isAdmin}
             onOpenChat={(inq) => setActiveChatInquiry(inq)}
+            onOpenPayment={(inq) => {
+              const targetListing =
+                listings.find((l) => l.id === inq.listingId) || listings[0];
+              if (targetListing) {
+                setPaymentTarget({ listing: targetListing, inquiry: inq });
+              }
+            }}
             landlordName={userProfile?.displayName || currentUser?.displayName || currentUser?.email || undefined}
             onPdfGenerated={(fileName) => {
               showToast(`আবেদনপত্রের PDF সারসংক্ষেপ (${fileName}) ডাউনলোড হয়েছে!`);
@@ -884,6 +1339,7 @@ export default function App() {
             isAdmin={isAdmin}
             listings={listings}
             inquiries={inquiries}
+            payments={payments}
             usersDirectory={usersDirectory}
             delegatedAdmins={delegatedAdmins}
             onOpenSignInModal={() => setIsGoogleLoginModalOpen(true)}
@@ -893,6 +1349,7 @@ export default function App() {
             onDeleteListing={handleAdminDeleteListing}
             onUpdateInquiryStatus={handleUpdateInquiryStatus}
             onDeleteInquiry={handleAdminDeleteInquiry}
+            onUpdatePaymentStatus={handleUpdatePaymentStatus}
             onOpenChat={(inq) => setActiveChatInquiry(inq)}
             onAddAdminRole={handleAddAdminRole}
             onRemoveAdminRole={handleRemoveAdminRole}
@@ -956,11 +1413,24 @@ export default function App() {
             setSelectedListing(null);
             setInquiryListing(l);
           }}
+          onOpenPayment={(l) => {
+            setSelectedListing(null);
+            const matchingInquiry = currentUser?.email
+              ? inquiries.find(
+                  (inq) =>
+                    inq.listingId === l.id &&
+                    inq.tenantEmail?.toLowerCase() === currentUser.email?.toLowerCase()
+                )
+              : undefined;
+            setPaymentTarget({ listing: l, inquiry: matchingInquiry });
+          }}
           onSaveLandlordToContacts={(contact) => {
             setContactToSave(contact);
             setIsContactsModalOpen(true);
           }}
           onShareFeedback={(msg) => showToast(msg)}
+          isWishlisted={wishlistIds.includes(selectedListing.id)}
+          onToggleWishlist={handleToggleWishlist}
         />
       )}
 
@@ -972,6 +1442,18 @@ export default function App() {
           userPhone={userProfile?.phone}
           onClose={() => setInquiryListing(null)}
           onSubmitSuccess={handleNewInquiry}
+        />
+      )}
+
+      {/* Booking & Rent Payment Modal */}
+      {paymentTarget && (
+        <PaymentModal
+          listing={paymentTarget.listing}
+          inquiry={paymentTarget.inquiry}
+          currentUser={currentUser}
+          userPhone={userProfile?.phone}
+          onClose={() => setPaymentTarget(null)}
+          onPaymentSuccess={handlePaymentSuccess}
         />
       )}
 
@@ -1052,6 +1534,7 @@ export default function App() {
         }
         onClose={() => setActiveChatInquiry(null)}
         onOpenSignInModal={() => setIsGoogleLoginModalOpen(true)}
+        onMessageSent={handleChatMessageSent}
       />
 
       {/* Mobile-Only Bottom Navigation Bar */}

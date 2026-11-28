@@ -1,11 +1,14 @@
 import React from 'react';
 import { HouseRentalListing } from '../types';
 import { MapPin, Bed, Bath, Maximize2, ShieldCheck, Flame, Phone, Eye, Sparkles } from 'lucide-react';
+import { WishlistButton } from './WishlistButton';
 
 interface HouseCardProps {
   listing: HouseRentalListing;
   onSelect: (listing: HouseRentalListing) => void;
   onOpenInquiry: (listing: HouseRentalListing) => void;
+  isWishlisted?: boolean;
+  onToggleWishlist?: (listingId: string) => void;
 }
 
 export const isFeaturedListing = (listing: HouseRentalListing): boolean => {
@@ -17,7 +20,13 @@ export const isFeaturedListing = (listing: HouseRentalListing): boolean => {
   return false;
 };
 
-export const HouseCard: React.FC<HouseCardProps> = ({ listing, onSelect, onOpenInquiry }) => {
+export const HouseCard: React.FC<HouseCardProps> = ({
+  listing,
+  onSelect,
+  onOpenInquiry,
+  isWishlisted = false,
+  onToggleWishlist
+}) => {
   const propertyTypeLabel: Record<string, string> = {
     family: 'পরিবার (Family)',
     bachelor: 'ব্যাচেলর (Bachelor)',
@@ -49,8 +58,8 @@ export const HouseCard: React.FC<HouseCardProps> = ({ listing, onSelect, onOpenI
         onClick={() => onSelect(listing)}
       >
         <img
-          src={listing.images[0] || 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=800&q=80'}
-          alt={listing.title}
+          src={listing.images?.[0] || 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=800&q=80'}
+          alt={listing.title || 'বাসা ভাড়া'}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
         />
@@ -81,7 +90,7 @@ export const HouseCard: React.FC<HouseCardProps> = ({ listing, onSelect, onOpenI
           )}
         </div>
 
-        {/* Photo Count & View Count */}
+        {/* Photo Count, View Count & Wishlist */}
         <div className="absolute top-3 right-3 flex items-center space-x-1.5 z-10">
           {listing.viewCount !== undefined && (
             <div 
@@ -97,18 +106,25 @@ export const HouseCard: React.FC<HouseCardProps> = ({ listing, onSelect, onOpenI
             </div>
           )}
           <div className="bg-black/60 text-white text-xs px-2 py-0.5 rounded-md backdrop-blur-xs font-mono">
-            📷 {listing.images.length}
+            📷 {Array.isArray(listing.images) ? listing.images.length : 0}
           </div>
+          {onToggleWishlist && (
+            <WishlistButton
+              listingId={listing.id}
+              isSaved={isWishlisted}
+              onToggle={onToggleWishlist}
+            />
+          )}
         </div>
 
         {/* Bottom Price & Available From */}
         <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between text-white">
           <div>
             <div className="text-2xl font-bold tracking-tight text-white drop-shadow-xs">
-              ৳ {listing.rentAmount.toLocaleString('bn-BD')} <span className="text-xs font-normal text-slate-200">/মাস</span>
+              ৳ {(Number(listing.rentAmount) || 0).toLocaleString('bn-BD')} <span className="text-xs font-normal text-slate-200">/মাস</span>
             </div>
             {listing.serviceCharge ? (
-              <p className="text-xs text-slate-200 drop-shadow-xs">+ সার্ভিস চার্জ ৳ {listing.serviceCharge.toLocaleString('bn-BD')}</p>
+              <p className="text-xs text-slate-200 drop-shadow-xs">+ সার্ভিস চার্জ ৳ {(Number(listing.serviceCharge) || 0).toLocaleString('bn-BD')}</p>
             ) : null}
           </div>
           <span className="text-xs bg-white/20 backdrop-blur-md px-2 py-1 rounded text-white font-medium">

@@ -8,7 +8,13 @@ const CONTACTS_CACHE_KEY = 'bd_house_rental_google_contacts_cache_v1';
 export const getCachedContacts = (): GoogleContactItem[] => {
   try {
     const raw = localStorage.getItem(CONTACTS_CACHE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is GoogleContactItem =>
+        Boolean(item && typeof item === 'object' && typeof item.resourceName === 'string' && typeof item.name === 'string')
+    );
   } catch (e) {
     console.warn('Failed to get cached contacts:', e);
     return [];

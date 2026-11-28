@@ -1,18 +1,20 @@
 import React from 'react';
 import { FilterState } from '../types';
-import { Search, SlidersHorizontal, RotateCcw, Sparkles } from 'lucide-react';
+import { Search, SlidersHorizontal, RotateCcw, Sparkles, Heart } from 'lucide-react';
 import { BANGLADESH_AREAS } from '../data/mockListings';
 
 interface FilterBarProps {
   filters: FilterState;
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
   totalResults: number;
+  wishlistCount?: number;
 }
 
 export const FilterBar: React.FC<FilterBarProps> = ({
   filters,
   setFilters,
-  totalResults
+  totalResults,
+  wishlistCount = 0
 }) => {
   const handleReset = () => {
     setFilters({
@@ -26,7 +28,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
       hasLift: false,
       hasParking: false,
       sortBy: 'latest',
-      featuredOnly: false
+      featuredOnly: false,
+      wishlistOnly: false
     });
   };
 
@@ -115,6 +118,21 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           >
             <Sparkles className={`w-3.5 h-3.5 ${filters.featuredOnly ? 'text-white' : 'text-amber-600'}`} />
             <span>{filters.featuredOnly ? '✓ শুধু ফিচার্ড' : '+ শুধু ফিচার্ড'}</span>
+          </button>
+
+          {/* Wishlist / Saved Only Filter Chip */}
+          <button
+            type="button"
+            id="btn-filter-wishlist"
+            onClick={() => setFilters(prev => ({ ...prev, wishlistOnly: !prev.wishlistOnly }))}
+            className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center space-x-1 transition-all cursor-pointer ${
+              filters.wishlistOnly
+                ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
+                : 'bg-rose-50/70 text-rose-700 border-rose-200 hover:bg-rose-100/70'
+            }`}
+          >
+            <Heart className={`w-3.5 h-3.5 ${filters.wishlistOnly ? 'text-white fill-current' : 'text-rose-500 fill-current'}`} />
+            <span>পছন্দের বাসা ({wishlistCount})</span>
           </button>
 
           {/* Bedrooms chip */}

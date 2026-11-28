@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   AdminRoleRecord,
+  BookingPayment,
   HouseRentalListing,
+  PaymentStatus,
   RentalInquiry,
   UserProfile,
 } from '../types';
@@ -26,6 +28,7 @@ import {
   ArrowLeft,
   SlidersHorizontal,
   ExternalLink,
+  CreditCard,
 } from 'lucide-react';
 
 interface AdminPanelViewProps {
@@ -33,6 +36,7 @@ interface AdminPanelViewProps {
   isAdmin: boolean;
   listings: HouseRentalListing[];
   inquiries: RentalInquiry[];
+  payments?: BookingPayment[];
   usersDirectory: UserProfile[];
   delegatedAdmins: AdminRoleRecord[];
   onOpenSignInModal: () => void;
@@ -48,20 +52,26 @@ interface AdminPanelViewProps {
     status: RentalInquiry['status']
   ) => Promise<void> | void;
   onDeleteInquiry: (inquiryId: string) => Promise<void> | void;
+  onUpdatePaymentStatus?: (
+    paymentId: string,
+    status: PaymentStatus
+  ) => Promise<void> | void;
   onOpenChat: (inquiry: RentalInquiry) => void;
   onAddAdminRole: (record: AdminRoleRecord) => Promise<void>;
   onRemoveAdminRole: (uid: string) => Promise<void>;
 }
 
-type AdminSection = 'overview' | 'listings' | 'inquiries' | 'users';
+type AdminSection = 'overview' | 'listings' | 'inquiries' | 'payments' | 'users';
 type ListingFilter = 'all' | 'verified' | 'unverified' | 'featured' | 'unavailable';
 type InquiryFilter = 'all' | RentalInquiry['status'];
+type PaymentFilter = 'all' | PaymentStatus;
 
 export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   currentUser,
   isAdmin,
   listings,
   inquiries,
+  payments = [],
   usersDirectory,
   delegatedAdmins,
   onOpenSignInModal,
@@ -71,6 +81,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onDeleteListing,
   onUpdateInquiryStatus,
   onDeleteInquiry,
+  onUpdatePaymentStatus,
   onOpenChat,
   onAddAdminRole,
   onRemoveAdminRole,
@@ -79,6 +90,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [listingFilter, setListingFilter] = useState<ListingFilter>('all');
   const [inquiryFilter, setInquiryFilter] = useState<InquiryFilter>('all');
+  const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all');
   const [confirmDeleteListingId, setConfirmDeleteListingId] = useState<string | null>(null);
   const [confirmDeleteInquiryId, setConfirmDeleteInquiryId] = useState<string | null>(null);
 
@@ -210,6 +222,29 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       );
     });
   }, [usersDirectory, searchQuery]);
+
+  // Filtered payments
+  const filteredPayments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return payments.filter((p) => {
+      if (paymentFilter !== 'all' && p.status !== paymentFilter) return false;
+      if (!q) return true;
+      return (
+        p.trxId.toLowerCase().includes(q) ||
+        p.payerName.toLowerCase().includes(q) ||
+        p.payerPhone.toLowerCase().includes(q) ||
+        p.listingTitle.toLowerCase().includes(q)
+      );
+    });
+  }, [payments, paymentFilter, searchQuery]);
+
+  const paymentSummary = useMemo(() => {
+    const verifiedTotal = payments
+      .filter((p) => p.status === 'verified')
+      .reduce((sum, p) => sum + p.amount, 0);
+    const pendingCount = payments.filter((p) => p.status === 'pending').length;
+    return { verifiedTotal, pendingCount };
+  }, [payments]);
 
   const unverifiedListings = useMemo(
     () => listings.filter((l) => !l.verified),
@@ -486,6 +521,18 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           }`}
         >
           আবেদনপত্র ({inquiries.length})
+        </button>
+        <button
+          type="button"
+          id="admin-tab-payments"
+          onClick={() => setSection('payments')}
+          className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            section === 'payments'
+              ? 'bg-white text-slate-900 shadow-2xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          পেমেন্টসমূহ ({payments.length})
         </button>
         <button
           type="button"
@@ -984,7 +1031,140 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         </div>
       )}
 
-      {/* SECTION 4: Users & Admin Roles */}
+      {/* SECTION 4: Payments Verification & Ledger */}
+      {section === 'payments' && (
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto">
+              {(
+                [
+                  { id: 'all', label: 'সব পেমেন্ট' },
+                  { id: 'pending', label: 'যাচাই অপেক্ষমান' },
+                  { id: 'verified', label: 'যাচাইকৃত' },
+                  { id: 'rejected', label: 'বাতিল' },
+                ] as { id: PaymentFilter; label: string }[]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setPaymentFilter(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    paymentFilter === tab.id
+                      ? 'bg-white text-slate-900 shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
+              <span className="text-amber-700 font-semibold">
+                পেন্ডিং: {paymentSummary.pendingCount} টি
+              </span>
+              <span className="text-emerald-700 font-bold">
+                যাচাইকৃত মোট: ৳{paymentSummary.verifiedTotal.toLocaleString('en-US')}
+              </span>
+            </div>
+          </div>
+
+          {filteredPayments.length === 0 ? (
+            <div className="p-10 text-center space-y-2">
+              <CreditCard className="w-10 h-10 text-slate-300 mx-auto" />
+              <p className="text-sm font-semibold text-slate-800">কোনো পেমেন্ট রেকর্ড পাওয়া যায়নি</p>
+              <p className="text-xs text-slate-500">
+                ভাড়াটিয়ারা bKash, Nagad বা কার্ডের মাধ্যমে বুকিং পেমেন্ট জমা দিলে এখানে দেখাবে।
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-100 text-[11px] font-semibold text-slate-500 bg-slate-50/70">
+                    <th className="py-3 px-5">প্রদানকারী ও বাসা</th>
+                    <th className="py-3 px-4">মাধ্যম ও TrxID</th>
+                    <th className="py-3 px-4 text-right">পরিমাণ</th>
+                    <th className="py-3 px-4">স্ট্যাটাস</th>
+                    <th className="py-3 px-5 text-right">ভেরিফিকেশন</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {filteredPayments.map((pay) => (
+                    <tr key={pay.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="py-3.5 px-5 max-w-[280px]">
+                        <p className="font-bold text-slate-900 truncate">{pay.payerName}</p>
+                        <p className="text-[11px] text-slate-500 font-mono tabular-nums truncate">
+                          {pay.payerPhone} · {pay.payerEmail}
+                        </p>
+                        <p className="text-[11px] text-emerald-700 truncate mt-0.5">
+                          {pay.listingTitle}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="font-bold text-slate-800">
+                          {pay.method} ({pay.paymentType === 'advance_booking' ? 'অগ্রিম বুকিং' : 'মাসিক ভাড়া'})
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-600 mt-0.5">
+                          TrxID: <span className="font-bold text-slate-900">{pay.trxId}</span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
+                        ৳{pay.amount.toLocaleString('en-US')}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                            pay.status === 'verified'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : pay.status === 'rejected'
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {pay.status === 'verified'
+                            ? 'যাচাইকৃত'
+                            : pay.status === 'rejected'
+                              ? 'বাতিল'
+                              : 'অপেক্ষমান'}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                        {onUpdatePaymentStatus && (
+                          <div className="inline-flex items-center space-x-1.5">
+                            {pay.status !== 'verified' && (
+                              <button
+                                type="button"
+                                onClick={() => onUpdatePaymentStatus(pay.id, 'verified')}
+                                className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>যাচাই করুন</span>
+                              </button>
+                            )}
+                            {pay.status !== 'rejected' && (
+                              <button
+                                type="button"
+                                onClick={() => onUpdatePaymentStatus(pay.id, 'rejected')}
+                                className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-[11px] font-semibold cursor-pointer"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>বাতিল</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* SECTION 5: Users & Admin Roles */}
       {section === 'users' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Users Directory */}
