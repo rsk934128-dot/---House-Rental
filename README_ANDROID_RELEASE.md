@@ -1,4 +1,11 @@
-# 📱 বাসা বাড়ি ভাড়া - Android APK Build & GitHub Actions Release
+<div align="center">
+  <img src="public/logo.jpg" alt="বাসা বাড়ি ভাড়া লোগো" width="80" height="80" style="border-radius: 16px;" />
+  <h1>📱 বাসা বাড়ি ভাড়া — Android APK Build & GitHub Actions Release</h1>
+</div>
+
+<p align="center">
+  <img src="src/assets/images/readme_features_banner_1795850266097.jpg" alt="বাসা বাড়ি ভাড়া Android ও PWA ফিচার" width="100%" />
+</p>
 
 এই রিপোজিটরিতে **বাসা বাড়ি ভাড়া** অ্যাপের জন্য স্বয়ংক্রিয় GitHub Actions সিআই/সিডি (CI/CD) পাইপলাইন সেটআপ করা আছে, যা সরাসরি GitHub থেকে অ্যান্ড্রয়েড APK (`BashaBariVara.apk`) কম্পাইল ও রিলিজ করে।
 

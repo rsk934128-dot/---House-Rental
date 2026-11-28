@@ -1,10 +1,11 @@
 import React from 'react';
-import { Home, PlusCircle, Inbox, Users, User as UserIcon, BarChart2 } from 'lucide-react';
+import { Home, PlusCircle, Inbox, Users, User as UserIcon } from 'lucide-react';
 import { User } from 'firebase/auth';
+import { AppTab } from './Navbar';
 
 interface BottomNavProps {
-  activeTab: 'browse' | 'post' | 'my-listings' | 'inquiries' | 'analytics';
-  setActiveTab: (tab: 'browse' | 'post' | 'my-listings' | 'inquiries' | 'analytics') => void;
+  activeTab: AppTab;
+  setActiveTab: (tab: AppTab) => void;
   inquiriesCount: number;
   myListingsCount: number;
   currentUser: User | null;

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { HouseRentalListing } from '../types';
 import { 
   X, MapPin, Bed, Bath, Maximize2, Check, Flame, Shield, 
-  Car, Wifi, Phone, Mail, Clock, Calendar, ExternalLink, Send, Eye, Users, Sparkles
+  Car, Wifi, Phone, Mail, Clock, Calendar, ExternalLink, Send, Eye, Users, Sparkles, Share2 
 } from 'lucide-react';
 import { HouseLocationMap } from './HouseLocationMap';
 import { isFeaturedListing } from './HouseCard';
@@ -12,18 +12,24 @@ interface HouseDetailModalProps {
   onClose: () => void;
   onOpenInquiry: (listing: HouseRentalListing) => void;
   onSaveLandlordToContacts?: (contact: { name: string; phone: string; email?: string; notes?: string }) => void;
+  onShareFeedback?: (message: string) => void;
 }
 
 export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
   listing,
   onClose,
   onOpenInquiry,
-  onSaveLandlordToContacts
+  onSaveLandlordToContacts,
+  onShareFeedback
 }) => {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [shareState, setShareState] = useState<'idle' | 'shared' | 'copied'>('idle');
+  const [showFallbackBar, setShowFallbackBar] = useState(false);
 
   React.useEffect(() => {
     setActiveImageIndex(0);
+    setShareState('idle');
+    setShowFallbackBar(false);
   }, [listing?.id]);
 
   if (!listing) return null;
@@ -49,6 +55,51 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
     none: 'পার্কিং সুবিধা নেই'
   };
 
+  const shareUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/?listing=${encodeURIComponent(listing.id)}`
+      : '';
+  const shareTitle = `${listing.title} - ৳ ${listing.rentAmount.toLocaleString('bn-BD')}/মাস`;
+  const shareText = `${listing.title}\nলোকেশন: ${listing.fullAddress}\nমাসিক ভাড়া: ৳ ${listing.rentAmount.toLocaleString('bn-BD')} (${listing.bedrooms} বেড, ${listing.sizeSqFt} বর্গফুট)`;
+
+  const copyFallbackLink = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      }
+      setShareState('copied');
+      setShowFallbackBar(true);
+      onShareFeedback?.('বিজ্ঞাপনের লিংক কপি হয়েছে — WhatsApp বা Messenger-এ শেয়ার করুন!');
+      setTimeout(() => setShareState('idle'), 3000);
+    } catch {
+      setShowFallbackBar(true);
+    }
+  };
+
+  const handleShareListing = async () => {
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareText,
+          url: shareUrl
+        });
+        setShareState('shared');
+        onShareFeedback?.('বিজ্ঞাপনটি সফলভাবে শেয়ার করা হয়েছে!');
+        setTimeout(() => setShareState('idle'), 3000);
+        return;
+      } catch (err: any) {
+        // User intentionally dismissed the native share sheet
+        if (err?.name === 'AbortError') {
+          return;
+        }
+      }
+    }
+
+    // Fallback when Web Share API is unavailable or blocked in embedded desktop view
+    await copyFallbackLink();
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/70 backdrop-blur-xs overflow-y-auto animate-fadeIn">
       <div 
@@ -56,8 +107,8 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
         className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden my-auto max-h-[90vh] flex flex-col"
       >
         {/* Modal Header */}
-        <div className="sticky top-0 z-20 bg-white/95 backdrop-blur px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="sticky top-0 z-20 bg-white/95 backdrop-blur px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             {isFeaturedListing(listing) && (
               <span className="bg-gradient-to-r from-amber-500 via-amber-600 to-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full flex items-center space-x-1 shadow-sm ring-1 ring-amber-400/40">
                 <Sparkles className="w-3.5 h-3.5 text-amber-100 fill-amber-100 animate-pulse" />
@@ -75,14 +126,63 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
               </span>
             )}
           </div>
-          <button
-            id="btn-close-modal"
-            onClick={onClose}
-            className="p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center space-x-2 shrink-0">
+            <button
+              id="btn-share-listing"
+              type="button"
+              onClick={handleShareListing}
+              title="WhatsApp, Messenger বা অন্যান্য সোশ্যাল অ্যাপে বাসার লিংক শেয়ার করুন"
+              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-all active:scale-95 cursor-pointer"
+            >
+              {shareState === 'idle' ? (
+                <Share2 className="w-3.5 h-3.5 text-emerald-700" />
+              ) : (
+                <Check className="w-3.5 h-3.5 text-emerald-700" />
+              )}
+              <span>
+                {shareState === 'copied'
+                  ? 'লিংক কপি হয়েছে'
+                  : shareState === 'shared'
+                    ? 'শেয়ার সম্পন্ন'
+                    : 'শেয়ার করুন'}
+              </span>
+            </button>
+            <button
+              id="btn-close-modal"
+              onClick={onClose}
+              className="p-2 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
+
+        {/* Fallback quick-share bar for browsers without native Web Share API */}
+        {showFallbackBar && (
+          <div className="bg-emerald-50/90 border-b border-emerald-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-emerald-900 font-medium">
+              লিংক কপি হয়েছে! সরাসরি WhatsApp-এ শেয়ার করতে পারেন:
+            </span>
+            <div className="flex items-center space-x-2">
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center space-x-1 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition-colors"
+              >
+                <span>WhatsApp-এ শেয়ার</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+              <button
+                type="button"
+                onClick={() => setShowFallbackBar(false)}
+                className="text-slate-500 hover:text-slate-800 px-1.5 py-1 cursor-pointer"
+              >
+                বন্ধ
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Modal Body */}
         <div className="overflow-y-auto p-6 space-y-6">

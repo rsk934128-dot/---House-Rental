@@ -12,12 +12,13 @@ import {
   orderBy
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
-import { HouseRentalListing, RentalInquiry, UserProfile, ChatMessage } from '../types';
+import { HouseRentalListing, RentalInquiry, UserProfile, ChatMessage, AdminRoleRecord } from '../types';
 import { INITIAL_HOUSES } from '../data/mockListings';
 
 const LISTINGS_COLLECTION = 'listings';
 const INQUIRIES_COLLECTION = 'inquiries';
 const USERS_COLLECTION = 'users';
+const ADMINS_COLLECTION = 'admins';
 const MESSAGES_SUBCOLLECTION = 'messages';
 
 function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
@@ -294,5 +295,109 @@ export function subscribeToUserProfile(uid: string, callback: (profile: UserProf
       console.warn(`UserProfile subscription note for ${uid}:`, error.message);
     }
   );
+}
+
+/**
+ * Admin: Update listing moderation fields (verified, isFeatured, isAvailable)
+ */
+export async function updateListingModerationInFirestore(
+  listingId: string,
+  patch: Partial<Pick<HouseRentalListing, 'verified' | 'isFeatured' | 'isAvailable'>>
+): Promise<void> {
+  const docRef = doc(db, LISTINGS_COLLECTION, listingId);
+  try {
+    await updateDoc(docRef, stripUndefined(patch as Record<string, unknown>));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `${LISTINGS_COLLECTION}/${listingId}`);
+  }
+}
+
+/**
+ * Admin: Delete an inquiry from Firestore
+ */
+export async function deleteInquiryFromFirestore(inquiryId: string): Promise<void> {
+  const docRef = doc(db, INQUIRIES_COLLECTION, inquiryId);
+  try {
+    await deleteDoc(docRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `${INQUIRIES_COLLECTION}/${inquiryId}`);
+  }
+}
+
+/**
+ * Admin: Subscribe to all registered users
+ */
+export function subscribeToAllUsers(
+  callback: (users: UserProfile[]) => void,
+  onError?: (error: unknown) => void
+) {
+  const usersCol = collection(db, USERS_COLLECTION);
+  return onSnapshot(
+    usersCol,
+    (snapshot) => {
+      const items: UserProfile[] = [];
+      snapshot.forEach((docSnap) => {
+        items.push(docSnap.data() as UserProfile);
+      });
+      items.sort((a, b) => (b.joinedAt || '').localeCompare(a.joinedAt || ''));
+      callback(items);
+    },
+    (error) => {
+      console.warn('Users directory subscription note:', error.message);
+      if (onError) onError(error);
+    }
+  );
+}
+
+/**
+ * Admin: Subscribe to delegated admin roles collection
+ */
+export function subscribeToAdmins(callback: (admins: AdminRoleRecord[]) => void) {
+  const adminsCol = collection(db, ADMINS_COLLECTION);
+  return onSnapshot(
+    adminsCol,
+    (snapshot) => {
+      const items: AdminRoleRecord[] = [];
+      snapshot.forEach((docSnap) => {
+        items.push(docSnap.data() as AdminRoleRecord);
+      });
+      items.sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || ''));
+      callback(items);
+    },
+    (error) => {
+      console.warn('Admins subscription note:', error.message);
+    }
+  );
+}
+
+/**
+ * Admin: Grant delegated admin role to a user UID
+ */
+export async function addAdminRoleInFirestore(record: AdminRoleRecord): Promise<void> {
+  const docRef = doc(db, ADMINS_COLLECTION, record.uid);
+  const payload = stripUndefined({
+    uid: record.uid.trim(),
+    email: record.email.trim().slice(0, 120),
+    displayName: record.displayName.trim().slice(0, 100),
+    addedBy: record.addedBy?.trim().slice(0, 120),
+    addedAt: record.addedAt,
+  } as Record<string, unknown>);
+  try {
+    await setDoc(docRef, payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `${ADMINS_COLLECTION}/${record.uid}`);
+  }
+}
+
+/**
+ * Admin: Revoke delegated admin role for a user UID
+ */
+export async function removeAdminRoleInFirestore(adminUid: string): Promise<void> {
+  const docRef = doc(db, ADMINS_COLLECTION, adminUid);
+  try {
+    await deleteDoc(docRef);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `${ADMINS_COLLECTION}/${adminUid}`);
+  }
 }
 

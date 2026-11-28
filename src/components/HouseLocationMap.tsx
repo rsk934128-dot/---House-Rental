@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { APIProvider, Map, AdvancedMarker, Pin } from '@vis.gl/react-google-maps';
-import { MapPin, Navigation, ExternalLink, AlertCircle } from 'lucide-react';
+import { APIProvider, Map as GoogleMap, AdvancedMarker, Pin } from '@vis.gl/react-google-maps';
+import { MapPin, Navigation, ExternalLink } from 'lucide-react';
 
 interface HouseLocationMapProps {
   latitude?: number;
@@ -19,7 +19,7 @@ export const HouseLocationMap: React.FC<HouseLocationMapProps> = ({
   const lat = latitude ?? 23.8103;
   const lng = longitude ?? 90.4125;
   const apiKey = (import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY || '';
-  const [mapError, setMapError] = useState(false);
+  const [mapError] = useState(false);
 
   const googleMapsSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}`;
@@ -66,7 +66,7 @@ export const HouseLocationMap: React.FC<HouseLocationMapProps> = ({
       <div className="relative w-full h-64 sm:h-72 bg-slate-100">
         {apiKey && !mapError ? (
           <APIProvider apiKey={apiKey}>
-            <Map
+            <GoogleMap
               style={{ width: '100%', height: '100%' }}
               defaultCenter={{ lat, lng }}
               defaultZoom={15}
@@ -82,7 +82,7 @@ export const HouseLocationMap: React.FC<HouseLocationMapProps> = ({
                   scale={1.2}
                 />
               </AdvancedMarker>
-            </Map>
+            </GoogleMap>
           </APIProvider>
         ) : (
           /* Interactive Fallback Map Embed / Interactive Location Card */

@@ -14,6 +14,23 @@ service cloud.firestore {
       return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'skr491694@gmail.com')
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAdminRole(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'addedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'addedBy', 'addedAt'])
+        && data.uid == adminUid
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 120
+        && data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 100
+        && data.addedAt is string && data.addedAt.size() > 0 && data.addedAt.size() <= 64
+        && (!('addedBy' in data) || data.addedBy == null || (data.addedBy is string && data.addedBy.size() <= 120));
+    }
+
     // Listings Collection
     match /listings/{listingId} {
       // Anyone can read listings to browse available houses
@@ -26,18 +43,22 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 200
         && request.resource.data.rentAmount is number
         && request.resource.data.city is string
+        && request.resource.data.city.size() <= 100
         && request.resource.data.area is string
+        && request.resource.data.area.size() <= 100
         && (!('landlordUid' in request.resource.data) || request.resource.data.landlordUid == null || (isSignedIn() && request.resource.data.landlordUid == request.auth.uid));
 
-      // Allow update: landlord who created, or any user incrementing viewCount
+      // Allow update: admin moderation, landlord who created, or any visitor incrementing viewCount
       allow update: if isValidId(listingId)
         && request.resource.data.id == listingId
         && (
-          // Case 1: Landlord updates listing details
-          (!('landlordUid' in resource.data) 
-           || resource.data.landlordUid == null 
-           || (isSignedIn() && resource.data.landlordUid == request.auth.uid))
-          // Case 2: Any visitor incrementing views (viewCount update only)
+          // Case 1: Admin moderates listing (verify, feature, availability, or details)
+          isAdmin()
+          // Case 2: Landlord updates listing details
+          || (!('landlordUid' in resource.data)
+              || resource.data.landlordUid == null
+              || (isSignedIn() && resource.data.landlordUid == request.auth.uid))
+          // Case 3: Any visitor incrementing views (viewCount update only)
           || (
             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewCount', 'viewHistory'])
           )
@@ -46,8 +67,9 @@ service cloud.firestore {
       // Allow delete: creator or admin
       allow delete: if isValidId(listingId)
         && (
-          !('landlordUid' in resource.data) 
-          || resource.data.landlordUid == null 
+          isAdmin()
+          || !('landlordUid' in resource.data)
+          || resource.data.landlordUid == null
           || (isSignedIn() && resource.data.landlordUid == request.auth.uid)
         );
     }
@@ -67,23 +89,31 @@ service cloud.firestore {
 
     // Inquiries Collection
     match /inquiries/{inquiryId} {
-      // Read inquiry: anyone can read their own or relevant landlord
+      // Read inquiry: anyone involved or admin
       allow read: if true;
 
       // Allow creating inquiry: valid ID and required fields
       allow create: if isValidId(inquiryId)
         && request.resource.data.id == inquiryId
         && request.resource.data.listingId is string
+        && request.resource.data.listingId.size() <= 128
         && request.resource.data.tenantName is string
+        && request.resource.data.tenantName.size() <= 100
         && request.resource.data.tenantPhone is string
+        && request.resource.data.tenantPhone.size() <= 30
         && request.resource.data.message is string
+        && request.resource.data.message.size() <= 2000
         && (!('tenantUid' in request.resource.data) || request.resource.data.tenantUid == null || (isSignedIn() && request.resource.data.tenantUid == request.auth.uid));
 
-      // Allow update status
+      // Allow update status (or full admin moderation)
       allow update: if isValidId(inquiryId)
-        && request.resource.data.id == inquiryId;
+        && request.resource.data.id == inquiryId
+        && (
+          isAdmin()
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        );
 
-      // Allow delete
+      // Allow delete (admin or cleanup)
       allow delete: if isValidId(inquiryId);
 
       // Real-time Chat Messages Subcollection for each Inquiry
@@ -100,30 +130,41 @@ service cloud.firestore {
 
         allow delete: if isValidId(inquiryId)
           && isValidId(messageId)
-          && isSignedIn()
-          && resource.data.senderUid == request.auth.uid;
+          && (
+            isAdmin()
+            || (isSignedIn() && resource.data.senderUid == request.auth.uid)
+          );
       }
     }
 
-    // Users Profile Collection
+    // Users Profile Collection (PII isolated to owner or Admin)
     match /users/{userId} {
-      // Anyone signed in can read user profile
-      allow read: if isSignedIn();
+      allow read: if isOwner(userId) || isAdmin();
 
-      // Only the user themselves can create their profile
-      allow create: if isOwner(userId)
+      allow create: if (isOwner(userId) || isAdmin())
         && isValidId(userId)
         && request.resource.data.uid == userId
         && request.resource.data.displayName is string
-        && request.resource.data.email is string;
+        && request.resource.data.displayName.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 100;
 
-      // Only the user themselves can update their profile
-      allow update: if isOwner(userId)
+      allow update: if (isOwner(userId) || isAdmin())
         && isValidId(userId)
         && request.resource.data.uid == userId;
 
-      // Only the user themselves can delete their profile
-      allow delete: if isOwner(userId);
+      allow delete: if isOwner(userId) || isAdmin();
+    }
+
+    // Admin Roles Collection
+    match /admins/{adminUid} {
+      allow read: if isOwner(adminUid) || isAdmin();
+
+      allow create, update: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRole(request.resource.data, adminUid);
+
+      allow delete: if isAdmin() && isValidId(adminUid);
     }
   }
 }

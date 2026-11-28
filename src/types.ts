@@ -142,4 +142,10 @@ export interface GoogleContactItem {
   jobTitle?: string;
 }
 
-
+export interface AdminRoleRecord {
+  uid: string;
+  email: string;
+  displayName: string;
+  addedBy?: string;
+  addedAt: string;
+}

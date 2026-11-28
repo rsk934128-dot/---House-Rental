@@ -3,16 +3,19 @@ import { User } from 'firebase/auth';
 import { googleSignIn, logout } from '../services/auth';
 import { 
   Home, PlusCircle, BookmarkCheck, LogOut, CheckCircle2, 
-  BarChart2, ArrowRightLeft, Users, Smartphone, Menu 
+  BarChart2, ArrowRightLeft, Users, Smartphone, Menu, ShieldCheck 
 } from 'lucide-react';
 import { MobileSidebar } from './MobileSidebar';
 
+export type AppTab = 'browse' | 'post' | 'my-listings' | 'inquiries' | 'analytics' | 'admin';
+
 interface NavbarProps {
   currentUser: User | null;
-  activeTab: 'browse' | 'post' | 'my-listings' | 'inquiries' | 'analytics';
-  setActiveTab: (tab: 'browse' | 'post' | 'my-listings' | 'inquiries' | 'analytics') => void;
+  activeTab: AppTab;
+  setActiveTab: (tab: AppTab) => void;
   myListingsCount: number;
   inquiriesCount: number;
+  isAdmin?: boolean;
   onOpenSignInModal?: () => void;
   onOpenProfile?: () => void;
   onOpenMultiAccount?: () => void;
@@ -26,6 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   setActiveTab,
   myListingsCount,
   inquiriesCount,
+  isAdmin = false,
   onOpenSignInModal,
   onOpenProfile,
   onOpenMultiAccount,
@@ -157,7 +161,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 id="nav-tab-analytics"
                 onClick={() => setActiveTab('analytics')}
-                className={`px-3 py-2 lg:px-4 lg:py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-1.5 ${
+                className={`px-3 py-2 lg:px-3.5 lg:py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 ${
                   activeTab === 'analytics'
                     ? 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
@@ -165,6 +169,21 @@ export const Navbar: React.FC<NavbarProps> = ({
               >
                 <BarChart2 className="w-4 h-4 text-emerald-600" />
                 <span>অ্যানালিটিক্স</span>
+              </button>
+
+              <button
+                id="nav-tab-admin"
+                onClick={() => setActiveTab('admin')}
+                className={`px-3 py-2 lg:px-3.5 lg:py-2.5 rounded-xl text-sm font-semibold transition-all flex items-center space-x-1.5 whitespace-nowrap shrink-0 cursor-pointer ${
+                  activeTab === 'admin'
+                    ? 'bg-slate-900 text-white font-bold shadow-xs'
+                    : isAdmin
+                      ? 'bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <ShieldCheck className={`w-4 h-4 ${activeTab === 'admin' ? 'text-emerald-400' : 'text-emerald-600'}`} />
+                <span>এডমিন</span>
               </button>
             </nav>
 
@@ -308,6 +327,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         setActiveTab={setActiveTab}
         myListingsCount={myListingsCount}
         inquiriesCount={inquiriesCount}
+        isAdmin={isAdmin}
         onOpenSignInModal={onOpenSignInModal}
         onOpenProfile={onOpenProfile || (() => {})}
         onOpenMultiAccount={onOpenMultiAccount || (() => {})}

@@ -3,18 +3,20 @@ import { User } from 'firebase/auth';
 import { 
   Home, PlusCircle, BookmarkCheck, Inbox, BarChart2, 
   Users, ArrowRightLeft, Smartphone, Settings, LogOut, 
-  X, CheckCircle2, ChevronRight, Sparkles, PhoneCall
+  X, CheckCircle2, ChevronRight, ShieldCheck
 } from 'lucide-react';
 import { googleSignIn, logout } from '../services/auth';
+import { AppTab } from './Navbar';
 
 interface MobileSidebarProps {
   isOpen: boolean;
   onClose: () => void;
   currentUser: User | null;
-  activeTab: 'browse' | 'post' | 'my-listings' | 'inquiries' | 'analytics';
-  setActiveTab: (tab: 'browse' | 'post' | 'my-listings' | 'inquiries' | 'analytics') => void;
+  activeTab: AppTab;
+  setActiveTab: (tab: AppTab) => void;
   myListingsCount: number;
   inquiriesCount: number;
+  isAdmin?: boolean;
   onOpenSignInModal?: () => void;
   onOpenProfile: () => void;
   onOpenMultiAccount: () => void;
@@ -30,6 +32,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
   setActiveTab,
   myListingsCount,
   inquiriesCount,
+  isAdmin = false,
   onOpenSignInModal,
   onOpenProfile,
   onOpenMultiAccount,
@@ -49,7 +52,7 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
   }, [isOpen]);
 
   // Handle tab click and close
-  const handleTabSelect = (tab: 'browse' | 'post' | 'my-listings' | 'inquiries' | 'analytics') => {
+  const handleTabSelect = (tab: AppTab) => {
     setActiveTab(tab);
     onClose();
   };
@@ -346,6 +349,30 @@ export const MobileSidebar: React.FC<MobileSidebarProps> = ({
                 </div>
               </div>
               <ChevronRight className={`w-4 h-4 ${activeTab === 'analytics' ? 'text-emerald-600' : 'text-slate-300'}`} />
+            </button>
+
+            {/* 6. Admin Panel */}
+            <button
+              id="sidebar-nav-admin"
+              onClick={() => handleTabSelect('admin')}
+              className={`w-full flex items-center justify-between p-3 rounded-2xl text-left transition-all ${
+                activeTab === 'admin'
+                  ? 'bg-slate-900 text-white font-bold shadow-xs'
+                  : 'text-slate-700 hover:bg-slate-100 font-medium'
+              }`}
+            >
+              <div className="flex items-center space-x-3">
+                <div className={`p-2 rounded-xl ${activeTab === 'admin' ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-700'}`}>
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-sm font-semibold">এডমিন প্যানেল</div>
+                  <div className={`text-[11px] ${activeTab === 'admin' ? 'text-slate-300' : 'text-slate-400'}`}>
+                    {isAdmin ? 'বিজ্ঞাপন, আবেদন ও ব্যবহারকারী নিয়ন্ত্রণ' : 'এডমিন লগইন ও মডারেশন'}
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className={`w-4 h-4 ${activeTab === 'admin' ? 'text-emerald-400' : 'text-slate-300'}`} />
             </button>
           </div>
 

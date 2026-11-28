@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   X, Smartphone, GitBranch, Download, CheckCircle2, Copy, 
-  Check, ArrowRight, ShieldCheck, Terminal, Sparkles, AlertCircle, Globe, ExternalLink 
+  Check, ArrowRight, ShieldCheck, Terminal, Sparkles, AlertCircle, Globe, ExternalLink, Cloud 
 } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
@@ -11,7 +11,7 @@ interface ApkReleaseGuideModalProps {
 }
 
 export const ApkReleaseGuideModal: React.FC<ApkReleaseGuideModalProps> = ({ isOpen, onClose }) => {
-  const [activeTab, setActiveTab] = useState<'github' | 'phone_install' | 'pwa'>('github');
+  const [activeTab, setActiveTab] = useState<'github' | 'phone_install' | 'pwa' | 'vercel'>('github');
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const { isInstallable, isInstalled, install } = usePWAInstall();
 
@@ -55,7 +55,7 @@ export const ApkReleaseGuideModal: React.FC<ApkReleaseGuideModalProps> = ({ isOp
           </div>
 
           {/* Sub Navigation Tabs */}
-          <div className="flex items-center space-x-2 mt-5 border-t border-white/10 pt-3">
+          <div className="flex flex-wrap items-center gap-2 mt-5 border-t border-white/10 pt-3">
             <button
               onClick={() => setActiveTab('github')}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5 ${
@@ -88,6 +88,18 @@ export const ApkReleaseGuideModal: React.FC<ApkReleaseGuideModalProps> = ({ isOp
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>৩. ব্রাউজার থেকে PWA</span>
+            </button>
+            <button
+              id="tab-vercel-hosting"
+              onClick={() => setActiveTab('vercel')}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all flex items-center space-x-1.5 ${
+                activeTab === 'vercel'
+                  ? 'bg-emerald-500 text-white shadow-xs'
+                  : 'bg-white/10 text-slate-300 hover:bg-white/20'
+              }`}
+            >
+              <Cloud className="w-3.5 h-3.5" />
+              <span>৪. Vercel হোস্টিং</span>
             </button>
           </div>
         </div>
@@ -349,6 +361,94 @@ git push origin main --tags`}
                     ৪. হোমস্ক্রিনে অ্যাপ আইকন তৈরি হয়ে যাবে!
                   </p>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: Vercel Hosting */}
+          {activeTab === 'vercel' && (
+            <div className="space-y-4">
+              <div className="bg-emerald-50/80 border border-emerald-200 p-4 rounded-2xl flex items-start space-x-3">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+                <div className="text-xs text-slate-700 space-y-1">
+                  <span className="font-bold text-emerald-900 block">
+                    Vercel (ভার্সেল) হোস্টিং-এর জন্য সম্পূর্ণ প্রস্তুত!
+                  </span>
+                  <p>
+                    প্রজেক্টের রুটে <code className="bg-emerald-100 text-emerald-800 px-1 py-0.5 rounded font-mono">vercel.json</code> এবং <code className="bg-emerald-100 text-emerald-800 px-1 py-0.5 rounded font-mono">.vercelignore</code> কনফিগারেশন যুক্ত করা হয়েছে — যাতে Vite SPA রাউটিং, PWA Service Worker ও Google Login পপআপ নির্বিঘ্নে কাজ করে।
+                  </p>
+                </div>
+              </div>
+
+              {/* Method 1: GitHub + Vercel Dashboard */}
+              <div className="border border-slate-200 rounded-2xl p-4 bg-white shadow-xs space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center space-x-2">
+                    <span className="w-5 h-5 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-xs">১</span>
+                    <h4 className="font-bold text-slate-900">GitHub থেকে ১-ক্লিকে Vercel-এ হোস্ট করুন</h4>
+                  </div>
+                  <a
+                    href="https://vercel.com/new"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center space-x-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200"
+                  >
+                    <span>vercel.com/new</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <ol className="list-decimal list-inside space-y-1 text-xs text-slate-600 pl-1 leading-relaxed">
+                  <li>আপনার কোড GitHub রিপোজিটরিতে পুশ করুন।</li>
+                  <li><strong>vercel.com/new</strong> ওপেন করে GitHub রিপোজিটরিটি <strong>Import</strong> করুন।</li>
+                  <li>Framework Preset হিসেবে <strong>Vite</strong> (Build: <code className="bg-slate-100 px-1 rounded font-mono">npm run build</code>, Output: <code className="bg-slate-100 px-1 rounded font-mono">dist</code>) স্বয়ংক্রিয়ভাবে নির্বাচিত হবে।</li>
+                  <li><strong>Deploy</strong> বাটনে ক্লিক করলেই আপনার লাইভ <code className="bg-slate-100 px-1 rounded font-mono">.vercel.app</code> ওয়েবসাইট চালু হয়ে যাবে!</li>
+                </ol>
+              </div>
+
+              {/* Method 2: Vercel CLI */}
+              <div className="border border-slate-200 rounded-2xl p-4 bg-white shadow-xs space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    <span className="w-5 h-5 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-xs">২</span>
+                    <h4 className="font-bold text-slate-900">অথবা টার্মিনাল / Vercel CLI দিয়ে ডিপ্লয় করুন</h4>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyText('npx vercel --prod', 201)}
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-slate-100 transition-colors flex items-center space-x-1 text-xs cursor-pointer"
+                  >
+                    {copiedIndex === 201 ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedIndex === 201 ? 'কপি হয়েছে!' : 'কমান্ড কপি'}</span>
+                  </button>
+                </div>
+                <pre className="bg-slate-900 text-slate-100 p-3 rounded-xl text-xs font-mono overflow-x-auto">
+{`npx vercel login
+npx vercel --prod`}
+                </pre>
+              </div>
+
+              {/* Step 3: Firebase Authorized Domain */}
+              <div className="border border-amber-300 rounded-2xl p-4 bg-amber-50/70 shadow-xs space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center space-x-2">
+                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                    <h4 className="font-bold text-amber-950 text-xs sm:text-sm">
+                      গুরুত্বপূর্ণ: Firebase-এ আপনার Vercel ডোমেইন যোগ করুন
+                    </h4>
+                  </div>
+                  <a
+                    href="https://console.firebase.google.com/project/gen-lang-client-0064086288/authentication/settings"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center space-x-1 text-[11px] font-bold text-amber-900 bg-white px-2.5 py-1 rounded-lg border border-amber-300 hover:bg-amber-100 shrink-0"
+                  >
+                    <span>Firebase Auth</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <p className="text-xs text-amber-900 leading-relaxed">
+                  Vercel-এ ডিপ্লয় করার পর আপনার লাইভ <code className="bg-white/80 px-1 rounded font-mono">*.vercel.app</code> ডোমেইনটিতে Google লগইন সচল রাখতে <strong>Firebase Console &rarr; Authentication &rarr; Settings &rarr; Authorized domains</strong>-এ গিয়ে আপনার Vercel ডোমেইনটি যোগ করুন।
+                </p>
               </div>
             </div>
           )}

@@ -40,6 +40,7 @@
         "createdAt": { "type": "string" },
         "isAvailable": { "type": "boolean" },
         "verified": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
         "landlordUid": { "type": "string", "maxLength": 128 },
         "viewCount": { "type": "number" },
         "viewHistory": { "type": "array" }
@@ -109,6 +110,19 @@
         "createdAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "inquiryId", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Delegated platform administrator grant keyed by user UID",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 120 },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "addedBy": { "type": "string", "maxLength": 120 },
+        "addedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "displayName", "addedAt"]
     }
   },
   "firestore": {
@@ -127,6 +141,10 @@
     "/users/{userId}": {
       "schema": "UserProfile",
       "description": "User profile and account settings"
+    },
+    "/admins/{adminUid}": {
+      "schema": "AdminRole",
+      "description": "Authorized platform administrators for moderation and user management"
     }
   }
 }

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { User } from 'firebase/auth';
-import { HouseRentalListing, RentalInquiry, FilterState, UserProfile } from './types';
+import { HouseRentalListing, RentalInquiry, FilterState, UserProfile, AdminRoleRecord } from './types';
 import { INITIAL_HOUSES } from './data/mockListings';
 import { initAuth } from './services/auth';
 import { testFirestoreConnection } from './services/firebase';
@@ -15,9 +15,15 @@ import {
   getUserProfileFromFirestore,
   saveUserProfileToFirestore,
   subscribeToUserProfile,
-  incrementListingViewCount
+  incrementListingViewCount,
+  updateListingModerationInFirestore,
+  deleteInquiryFromFirestore,
+  subscribeToAllUsers,
+  subscribeToAdmins,
+  addAdminRoleInFirestore,
+  removeAdminRoleInFirestore
 } from './services/firestoreService';
-import { Navbar } from './components/Navbar';
+import { Navbar, AppTab } from './components/Navbar';
 import { FilterBar } from './components/FilterBar';
 import { HouseCard, isFeaturedListing } from './components/HouseCard';
 import { HouseDetailModal } from './components/HouseDetailModal';
@@ -34,24 +40,41 @@ import { ApkReleaseGuideModal } from './components/ApkReleaseGuideModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { GoogleLoginModal } from './components/GoogleLoginModal';
 import { InquiryChatModal } from './components/InquiryChatModal';
+import { BrowseListingsMap } from './components/BrowseListingsMap';
+import { AdminPanelView } from './components/AdminPanelView';
+import { clusterHouseListings } from './utils/mapClustering';
+import { isUserAdmin } from './utils/adminConfig';
 import { 
   PlusCircle, Sparkles, MapPin, CheckCircle2, ShieldCheck, 
-  Home, Camera, PhoneCall, Trash2, Edit3, User as UserIcon, Settings, BarChart2, Eye
+  Home, Camera, PhoneCall, Trash2, Edit3, User as UserIcon, Settings, BarChart2, Eye,
+  LayoutGrid, MapPinned
 } from 'lucide-react';
 
-const LOCAL_STORAGE_LISTINGS_KEY = 'bd_house_rental_listings_v1';
+const LOCAL_STORAGE_LISTINGS_KEY = 'bd_house_rental_listings_v2';
+const LEGACY_STORAGE_LISTINGS_KEY = 'bd_house_rental_listings_v1';
 const LOCAL_STORAGE_INQUIRIES_KEY = 'bd_house_rental_inquiries_v1';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [activeTab, setActiveTab] = useState<'browse' | 'post' | 'my-listings' | 'inquiries' | 'analytics'>('browse');
+  const [activeTab, setActiveTab] = useState<AppTab>('browse');
+  const [browseViewMode, setBrowseViewMode] = useState<'grid' | 'map'>('grid');
 
-  // Listings state (starts with INITIAL_HOUSES merged with localStorage)
+  // Listings state (migrates any custom v1 entries and ensures multi-listing area samples exist)
   const [listings, setListings] = useState<HouseRentalListing[]>(() => {
     try {
-      const saved = localStorage.getItem(LOCAL_STORAGE_LISTINGS_KEY);
-      if (saved) {
-        return JSON.parse(saved);
+      const savedV2 = localStorage.getItem(LOCAL_STORAGE_LISTINGS_KEY);
+      if (savedV2) {
+        return JSON.parse(savedV2);
+      }
+      const savedV1 = localStorage.getItem(LEGACY_STORAGE_LISTINGS_KEY);
+      if (savedV1) {
+        const parsedV1: HouseRentalListing[] = JSON.parse(savedV1);
+        const existingIds: Record<string, boolean> = {};
+        parsedV1.forEach((item) => {
+          existingIds[item.id] = true;
+        });
+        const newDefaults = INITIAL_HOUSES.filter((item) => !existingIds[item.id]);
+        return [...parsedV1, ...newDefaults];
       }
     } catch (e) {
       console.warn('Failed to load listings from storage:', e);
@@ -107,6 +130,8 @@ export default function App() {
     organization?: string;
   } | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [delegatedAdmins, setDelegatedAdmins] = useState<AdminRoleRecord[]>([]);
+  const [usersDirectory, setUsersDirectory] = useState<UserProfile[]>([]);
 
   // Filters state
   const [filters, setFilters] = useState<FilterState>({
@@ -164,6 +189,23 @@ export default function App() {
     };
   }, []);
 
+  // Open shared listing deep-link (?listing=<id>) automatically if present in URL
+  const deepLinkHandledRef = React.useRef(false);
+  useEffect(() => {
+    if (deepLinkHandledRef.current || listings.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const sharedListingId = params.get('listing');
+    if (sharedListingId) {
+      const target = listings.find((item) => item.id === sharedListingId);
+      if (target) {
+        deepLinkHandledRef.current = true;
+        setSelectedListing(target);
+      }
+    } else {
+      deepLinkHandledRef.current = true;
+    }
+  }, [listings]);
+
   // Firebase auth initialization & UserProfile sync
   useEffect(() => {
     let unsubProfile: (() => void) | null = null;
@@ -207,6 +249,39 @@ export default function App() {
       if (typeof unsubProfile === 'function') unsubProfile();
     };
   }, []);
+
+  const isAdmin = useMemo(
+    () => isUserAdmin(currentUser, delegatedAdmins),
+    [currentUser, delegatedAdmins]
+  );
+
+  // Admin role & users directory Firestore subscriptions
+  useEffect(() => {
+    if (!currentUser) {
+      setDelegatedAdmins([]);
+      setUsersDirectory([]);
+      return;
+    }
+    const unsubAdmins = subscribeToAdmins((records) => {
+      setDelegatedAdmins(records);
+    });
+    return () => {
+      if (typeof unsubAdmins === 'function') unsubAdmins();
+    };
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setUsersDirectory([]);
+      return;
+    }
+    const unsubUsers = subscribeToAllUsers((users) => {
+      setUsersDirectory(users);
+    });
+    return () => {
+      if (typeof unsubUsers === 'function') unsubUsers();
+    };
+  }, [isAdmin]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -316,6 +391,56 @@ export default function App() {
     }
   };
 
+  // Admin: Moderate listing (verified, isFeatured, isAvailable)
+  const handleAdminModerateListing = async (
+    listingId: string,
+    patch: Partial<Pick<HouseRentalListing, 'verified' | 'isFeatured' | 'isAvailable'>>
+  ) => {
+    setListings((prev) =>
+      prev.map((item) => (item.id === listingId ? { ...item, ...patch } : item))
+    );
+    showToast('বিজ্ঞাপনের তথ্য এডমিন কর্তৃক হালনাগাদ হয়েছে।');
+    try {
+      await updateListingModerationInFirestore(listingId, patch);
+    } catch (e) {
+      console.warn('Listing moderation updated locally, Firestore sync note:', e);
+    }
+  };
+
+  // Admin: Delete listing directly
+  const handleAdminDeleteListing = async (listingId: string) => {
+    setListings((prev) => prev.filter((item) => item.id !== listingId));
+    showToast('বিজ্ঞাপনটি তালিকা থেকে মুছে ফেলা হয়েছে।');
+    try {
+      await deleteListingFromFirestore(listingId);
+    } catch (e) {
+      console.warn('Listing deleted locally, Firestore sync note:', e);
+    }
+  };
+
+  // Admin: Delete inquiry directly
+  const handleAdminDeleteInquiry = async (inquiryId: string) => {
+    setInquiries((prev) => prev.filter((inq) => inq.id !== inquiryId));
+    showToast('আবেদনপত্রটি সফলভাবে মুছে ফেলা হয়েছে।');
+    try {
+      await deleteInquiryFromFirestore(inquiryId);
+    } catch (e) {
+      console.warn('Inquiry deleted locally, Firestore sync note:', e);
+    }
+  };
+
+  // Admin: Grant delegated admin access
+  const handleAddAdminRole = async (record: AdminRoleRecord) => {
+    await addAdminRoleInFirestore(record);
+    showToast(`${record.email} কে এডমিন অ্যাক্সেস দেওয়া হয়েছে।`);
+  };
+
+  // Admin: Revoke delegated admin access
+  const handleRemoveAdminRole = async (uid: string) => {
+    await removeAdminRoleInFirestore(uid);
+    showToast('এডমিন অ্যাক্সেস প্রত্যাহার করা হয়েছে।');
+  };
+
   // Filter listings
   const filteredListings = useMemo(() => {
     return listings.filter(item => {
@@ -388,6 +513,11 @@ export default function App() {
     });
   }, [listings, filters]);
 
+  const browseClusterCount = useMemo(
+    () => clusterHouseListings(filteredListings, 12, 64).length,
+    [filteredListings]
+  );
+
   // My listings (filtered by user email if logged in, or recently created)
   const myListings = useMemo(() => {
     if (currentUser?.email) {
@@ -412,6 +542,7 @@ export default function App() {
         setActiveTab={setActiveTab}
         myListingsCount={myListings.length}
         inquiriesCount={inquiries.length}
+        isAdmin={isAdmin}
         onOpenSignInModal={() => setIsGoogleLoginModalOpen(true)}
         onOpenProfile={() => setIsProfileModalOpen(true)}
         onOpenMultiAccount={() => setIsMultiAccountModalOpen(true)}
@@ -479,9 +610,61 @@ export default function App() {
               totalResults={filteredListings.length}
             />
 
-            {/* House Listings Grid */}
+            {/* View Switcher: List Grid vs Clustered Map */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div className="flex items-center space-x-2 text-xs sm:text-sm text-slate-600">
+                <span className="font-bold text-slate-900">
+                  {filteredListings.length} টি বাসা
+                </span>
+                <span className="text-slate-300">•</span>
+                <span>
+                  {browseClusterCount} টি এলাকা ক্লাস্টারে সাজানো
+                </span>
+              </div>
+
+              <div className="inline-flex items-center p-1 rounded-2xl bg-white border border-slate-200 shadow-2xs self-start sm:self-auto">
+                <button
+                  type="button"
+                  id="btn-browse-grid-view"
+                  onClick={() => setBrowseViewMode('grid')}
+                  className={`inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    browseViewMode === 'grid'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span>তালিকা ভিউ</span>
+                </button>
+                <button
+                  type="button"
+                  id="btn-browse-map-view"
+                  onClick={() => setBrowseViewMode('map')}
+                  className={`inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    browseViewMode === 'map'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <MapPinned className="w-3.5 h-3.5" />
+                  <span>ক্লাস্টার ম্যাপ ভিউ</span>
+                </button>
+              </div>
+            </div>
+
+            {/* House Listings Grid or Clustered Map */}
             <div id="browse-list">
-              {filteredListings.length === 0 ? (
+              {browseViewMode === 'map' ? (
+                <BrowseListingsMap
+                  listings={filteredListings}
+                  onSelectListing={(l) => handleSelectListing(l)}
+                  onOpenInquiry={(l) => setInquiryListing(l)}
+                  activeArea={filters.area}
+                  onAreaQuickSelect={(area) =>
+                    setFilters((prev) => ({ ...prev, area }))
+                  }
+                />
+              ) : filteredListings.length === 0 ? (
                 <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center my-6">
                   <Home className="w-14 h-14 text-slate-300 mx-auto mb-3" />
                   <h3 className="text-lg font-bold text-slate-800">কোন বাসা পাওয়া যায়নি</h3>
@@ -694,6 +877,28 @@ export default function App() {
           />
         )}
 
+        {/* VIEW 6: Admin Control Panel */}
+        {activeTab === 'admin' && (
+          <AdminPanelView
+            currentUser={currentUser}
+            isAdmin={isAdmin}
+            listings={listings}
+            inquiries={inquiries}
+            usersDirectory={usersDirectory}
+            delegatedAdmins={delegatedAdmins}
+            onOpenSignInModal={() => setIsGoogleLoginModalOpen(true)}
+            onBackToBrowse={() => setActiveTab('browse')}
+            onSelectListing={(l) => handleSelectListing(l)}
+            onModerateListing={handleAdminModerateListing}
+            onDeleteListing={handleAdminDeleteListing}
+            onUpdateInquiryStatus={handleUpdateInquiryStatus}
+            onDeleteInquiry={handleAdminDeleteInquiry}
+            onOpenChat={(inq) => setActiveChatInquiry(inq)}
+            onAddAdminRole={handleAddAdminRole}
+            onRemoveAdminRole={handleRemoveAdminRole}
+          />
+        )}
+
       </main>
 
       {/* Footer */}
@@ -755,6 +960,7 @@ export default function App() {
             setContactToSave(contact);
             setIsContactsModalOpen(true);
           }}
+          onShareFeedback={(msg) => showToast(msg)}
         />
       )}
 
