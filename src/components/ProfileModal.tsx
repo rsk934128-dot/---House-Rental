@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { User } from 'firebase/auth';
 import { UserProfile, HouseRentalListing, RentalInquiry } from '../types';
-import { logout, googleSignIn } from '../services/auth';
+import { logout, googleSignIn, googleSignInWithRedirect } from '../services/auth';
 import { 
   User as UserIcon, Shield, Mail, Phone, MapPin, Building, 
   CheckCircle2, AlertCircle, Save, LogOut, FileText, Send, 
@@ -84,6 +84,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     }
   };
 
+  const handleMobileRedirectSignIn = async () => {
+    try {
+      setIsSigningIn(true);
+      setMobileAuthNotice(null);
+      await googleSignInWithRedirect();
+    } catch (err: any) {
+      console.warn('Mobile redirect sign-in error:', err);
+      setMobileAuthNotice('Redirect লগইন শুরু করতে সমস্যা হয়েছে।');
+      setIsSigningIn(false);
+    }
+  };
+
   useEffect(() => {
     if (profile) {
       setDisplayName(profile.displayName || currentUser?.displayName || '');
@@ -152,7 +164,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
                 </svg>
               </div>
-              <span>{isSigningIn ? 'লগইন হচ্ছে...' : 'Google দিয়ে সরাসরি সাইন ইন'}</span>
+              <span>{isSigningIn ? 'লগইন হচ্ছে...' : 'যেকোনো Google দিয়ে সাইন ইন'}</span>
+            </button>
+
+            <button
+              id="btn-mobile-login-modal-redirect"
+              type="button"
+              onClick={handleMobileRedirectSignIn}
+              disabled={isSigningIn}
+              className="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-900 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <Smartphone className="w-4 h-4 text-emerald-700" />
+              <span>পপআপ ব্লক হলে Redirect দিয়ে লগইন</span>
             </button>
 
             {onOpenMultiAccount && (

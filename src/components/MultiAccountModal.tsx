@@ -3,10 +3,10 @@ import { User } from 'firebase/auth';
 import { SavedGoogleAccount, UserProfile } from '../types';
 import { 
   X, CheckCircle2, UserPlus, LogOut, Trash2, ArrowRightLeft, 
-  ShieldCheck, AlertCircle, RefreshCw, Mail, Phone, Building
+  ShieldCheck, AlertCircle, RefreshCw, Mail, Phone, Building, Smartphone
 } from 'lucide-react';
 import { 
-  googleSignIn, 
+  googleSignInWithRedirect,
   switchGoogleAccount, 
   logout, 
   removeSavedGoogleAccount, 
@@ -37,10 +37,10 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
     setSavedAccounts(getSavedGoogleAccounts());
   };
 
-  const handleSwitchToAnotherGoogleAccount = async () => {
+  const handleSwitchToAnotherGoogleAccount = async (loginHint?: string) => {
     try {
       setLoadingAction('switch');
-      const res = await switchGoogleAccount();
+      const res = await switchGoogleAccount(loginHint);
       if (res?.user) {
         refreshAccounts();
         if (onAccountSwitched) onAccountSwitched();
@@ -49,6 +49,16 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
     } catch (e) {
       console.warn('Switch account error:', e);
     } finally {
+      setLoadingAction(null);
+    }
+  };
+
+  const handleRedirectSwitch = async () => {
+    try {
+      setLoadingAction('redirect');
+      await googleSignInWithRedirect();
+    } catch (e) {
+      console.warn('Redirect switch error:', e);
       setLoadingAction(null);
     }
   };
@@ -186,9 +196,9 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
 
             <button
               id="btn-switch-google-account"
-              onClick={handleSwitchToAnotherGoogleAccount}
-              disabled={loadingAction === 'switch'}
-              className="w-full p-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center space-x-2.5 transition-all shadow-sm active:scale-[0.99]"
+              onClick={() => handleSwitchToAnotherGoogleAccount()}
+              disabled={loadingAction === 'switch' || loadingAction === 'redirect'}
+              className="w-full p-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center space-x-2.5 transition-all shadow-sm active:scale-[0.99] disabled:opacity-60 cursor-pointer"
             >
               {loadingAction === 'switch' ? (
                 <>
@@ -208,6 +218,21 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
                 </>
               )}
             </button>
+
+            <button
+              id="btn-switch-google-redirect"
+              type="button"
+              onClick={handleRedirectSwitch}
+              disabled={loadingAction === 'switch' || loadingAction === 'redirect'}
+              className="w-full py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100/70 text-emerald-900 text-xs font-semibold flex items-center justify-center space-x-2 transition-colors disabled:opacity-60 cursor-pointer"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+              <span>
+                {loadingAction === 'redirect'
+                  ? 'Google পেজে নেওয়া হচ্ছে...'
+                  : 'পপআপ না খুললে: মোবাইল Redirect দিয়ে লগইন'}
+              </span>
+            </button>
           </div>
 
           {/* Previously Logged-in Accounts on this Device */}
@@ -226,7 +251,7 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
                   return (
                     <div
                       key={acc.uid}
-                      onClick={() => !isCurrent && handleSwitchToAnotherGoogleAccount()}
+                      onClick={() => !isCurrent && handleSwitchToAnotherGoogleAccount(acc.email)}
                       className={`p-3 rounded-2xl border transition-all flex items-center justify-between gap-3 ${
                         isCurrent 
                           ? 'bg-emerald-50/30 border-emerald-200 cursor-default' 

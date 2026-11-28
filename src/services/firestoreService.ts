@@ -12,12 +12,23 @@ import {
   orderBy
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
-import { HouseRentalListing, RentalInquiry, UserProfile } from '../types';
+import { HouseRentalListing, RentalInquiry, UserProfile, ChatMessage } from '../types';
 import { INITIAL_HOUSES } from '../data/mockListings';
 
 const LISTINGS_COLLECTION = 'listings';
 const INQUIRIES_COLLECTION = 'inquiries';
 const USERS_COLLECTION = 'users';
+const MESSAGES_SUBCOLLECTION = 'messages';
+
+function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
+  const cleaned: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== undefined) {
+      cleaned[key] = value;
+    }
+  }
+  return cleaned as Partial<T>;
+}
 
 /**
  * Fetch all listings from Firestore. If Firestore is empty, seed with initial mock listings.
@@ -143,9 +154,81 @@ export function subscribeToInquiries(callback: (inquiries: RentalInquiry[]) => v
 export async function saveInquiryToFirestore(inquiry: RentalInquiry): Promise<void> {
   const docRef = doc(db, INQUIRIES_COLLECTION, inquiry.id);
   try {
-    await setDoc(docRef, inquiry);
+    await setDoc(docRef, stripUndefined(inquiry as unknown as Record<string, unknown>));
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `${INQUIRIES_COLLECTION}/${inquiry.id}`);
+  }
+}
+
+/**
+ * Ensure parent inquiry document exists in Firestore before subcollection chat writes
+ */
+export async function ensureInquiryInFirestore(inquiry: RentalInquiry): Promise<void> {
+  const docRef = doc(db, INQUIRIES_COLLECTION, inquiry.id);
+  try {
+    const snap = await getDoc(docRef);
+    if (!snap.exists()) {
+      await setDoc(docRef, stripUndefined(inquiry as unknown as Record<string, unknown>));
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `${INQUIRIES_COLLECTION}/${inquiry.id}`);
+  }
+}
+
+/**
+ * Subscribe to real-time chat messages for a specific inquiry
+ */
+export function subscribeToInquiryMessages(
+  inquiryId: string,
+  callback: (messages: ChatMessage[]) => void,
+  onError?: (error: unknown) => void
+) {
+  const messagesPath = `${INQUIRIES_COLLECTION}/${inquiryId}/${MESSAGES_SUBCOLLECTION}`;
+  const messagesQuery = query(
+    collection(db, INQUIRIES_COLLECTION, inquiryId, MESSAGES_SUBCOLLECTION),
+    orderBy('createdAt', 'asc')
+  );
+
+  return onSnapshot(
+    messagesQuery,
+    (snapshot) => {
+      const items: ChatMessage[] = [];
+      snapshot.forEach((docSnap) => {
+        items.push(docSnap.data() as ChatMessage);
+      });
+      items.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+      callback(items);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.GET, messagesPath);
+      } catch (wrappedErr) {
+        if (onError) onError(wrappedErr);
+      }
+    }
+  );
+}
+
+/**
+ * Send a chat message for an inquiry and persist to Firestore
+ */
+export async function sendInquiryChatMessage(
+  inquiry: RentalInquiry,
+  message: ChatMessage
+): Promise<void> {
+  await ensureInquiryInFirestore(inquiry);
+  const messagePath = `${INQUIRIES_COLLECTION}/${inquiry.id}/${MESSAGES_SUBCOLLECTION}/${message.id}`;
+  const msgRef = doc(db, INQUIRIES_COLLECTION, inquiry.id, MESSAGES_SUBCOLLECTION, message.id);
+  const payload = stripUndefined({
+    ...message,
+    senderName: message.senderName.trim().slice(0, 100),
+    text: message.text.trim().slice(0, 2000)
+  } as unknown as Record<string, unknown>);
+
+  try {
+    await setDoc(msgRef, payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, messagePath);
   }
 }
 

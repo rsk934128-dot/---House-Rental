@@ -31,6 +31,9 @@ import { GoogleContactsModal } from './components/GoogleContactsModal';
 import { BottomNav } from './components/BottomNav';
 import { MobileInstallBanner } from './components/MobileInstallBanner';
 import { ApkReleaseGuideModal } from './components/ApkReleaseGuideModal';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { GoogleLoginModal } from './components/GoogleLoginModal';
+import { InquiryChatModal } from './components/InquiryChatModal';
 import { 
   PlusCircle, Sparkles, MapPin, CheckCircle2, ShieldCheck, 
   Home, Camera, PhoneCall, Trash2, Edit3, User as UserIcon, Settings, BarChart2, Eye
@@ -94,6 +97,8 @@ export default function App() {
   const [isMultiAccountModalOpen, setIsMultiAccountModalOpen] = useState<boolean>(false);
   const [isContactsModalOpen, setIsContactsModalOpen] = useState<boolean>(false);
   const [isApkGuideModalOpen, setIsApkGuideModalOpen] = useState<boolean>(false);
+  const [isGoogleLoginModalOpen, setIsGoogleLoginModalOpen] = useState<boolean>(false);
+  const [activeChatInquiry, setActiveChatInquiry] = useState<RentalInquiry | null>(null);
   const [contactToSave, setContactToSave] = useState<{
     name: string;
     phone: string;
@@ -407,6 +412,7 @@ export default function App() {
         setActiveTab={setActiveTab}
         myListingsCount={myListings.length}
         inquiriesCount={inquiries.length}
+        onOpenSignInModal={() => setIsGoogleLoginModalOpen(true)}
         onOpenProfile={() => setIsProfileModalOpen(true)}
         onOpenMultiAccount={() => setIsMultiAccountModalOpen(true)}
         onOpenContacts={() => {
@@ -660,6 +666,11 @@ export default function App() {
           <InquiriesView
             inquiries={inquiries}
             onUpdateStatus={handleUpdateInquiryStatus}
+            onOpenChat={(inq) => setActiveChatInquiry(inq)}
+            landlordName={userProfile?.displayName || currentUser?.displayName || currentUser?.email || undefined}
+            onPdfGenerated={(fileName) => {
+              showToast(`আবেদনপত্রের PDF সারসংক্ষেপ (${fileName}) ডাউনলোড হয়েছে!`);
+            }}
             onSaveToContacts={(inq) => {
               setContactToSave({
                 name: inq.tenantName,
@@ -809,6 +820,34 @@ export default function App() {
         onClose={() => setIsApkGuideModalOpen(false)}
       />
 
+      {/* Universal Google Login Modal */}
+      <GoogleLoginModal
+        isOpen={isGoogleLoginModalOpen}
+        onClose={() => setIsGoogleLoginModalOpen(false)}
+        onLoginSuccess={(email) =>
+          showToast(
+            email
+              ? `${email} দিয়ে সফলভাবে লগইন হয়েছে!`
+              : 'সফলভাবে গুগল একাউন্টে লগইন হয়েছে!'
+          )
+        }
+      />
+
+      {/* Real-Time Inquiry Chat Modal */}
+      <InquiryChatModal
+        inquiry={activeChatInquiry}
+        currentUser={currentUser}
+        userProfile={userProfile}
+        listingLandlordName={
+          listings.find((l) => l.id === activeChatInquiry?.listingId)?.landlordName
+        }
+        listingLandlordEmail={
+          listings.find((l) => l.id === activeChatInquiry?.listingId)?.landlordEmail
+        }
+        onClose={() => setActiveChatInquiry(null)}
+        onOpenSignInModal={() => setIsGoogleLoginModalOpen(true)}
+      />
+
       {/* Mobile-Only Bottom Navigation Bar */}
       <BottomNav
         activeTab={activeTab}
@@ -822,6 +861,9 @@ export default function App() {
           setIsContactsModalOpen(true);
         }}
       />
+
+      {/* PWA Offline Connectivity Indicator */}
+      <OfflineIndicator />
 
     </div>
   );

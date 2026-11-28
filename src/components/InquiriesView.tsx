@@ -1,23 +1,53 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { RentalInquiry } from '../types';
-import { Mail, Phone, Calendar, CheckCircle2, Clock, User, Check, X, Users } from 'lucide-react';
+import { Mail, Phone, Calendar, CheckCircle2, Clock, User, Check, Users, FileDown, Loader2, MessageCircle } from 'lucide-react';
+import { generateRentalInquirySummaryPdf } from '../services/pdfSummaryService';
 
 interface InquiriesViewProps {
   inquiries: RentalInquiry[];
   onUpdateStatus: (id: string, newStatus: 'pending' | 'contacted' | 'booked' | 'rejected') => void;
   onSaveToContacts?: (inquiry: RentalInquiry) => void;
+  onOpenChat?: (inquiry: RentalInquiry) => void;
+  landlordName?: string;
+  onPdfGenerated?: (fileName: string) => void;
 }
 
 export const InquiriesView: React.FC<InquiriesViewProps> = ({ 
   inquiries, 
   onUpdateStatus,
-  onSaveToContacts 
+  onSaveToContacts,
+  onOpenChat,
+  landlordName,
+  onPdfGenerated
 }) => {
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [pdfFeedback, setPdfFeedback] = useState<string | null>(null);
+
   const statusLabels: Record<string, { label: string; color: string }> = {
     pending: { label: 'অপেক্ষমাণ (Pending)', color: 'bg-amber-100 text-amber-800' },
     contacted: { label: 'যোগাযোগ সম্পন্ন (Contacted)', color: 'bg-blue-100 text-blue-800' },
     booked: { label: 'ভাড়া নিশ্চিত (Booked)', color: 'bg-emerald-100 text-emerald-800' },
     rejected: { label: 'বাতিল (Rejected)', color: 'bg-slate-100 text-slate-700' }
+  };
+
+  const handleDownloadPdfSummary = async () => {
+    if (isGeneratingPdf) return;
+    setIsGeneratingPdf(true);
+    setPdfFeedback(null);
+    try {
+      const result = await generateRentalInquirySummaryPdf(inquiries, landlordName);
+      setPdfFeedback(`PDF রিপোর্ট (${result.fileName}) ডাউনলোড হয়েছে!`);
+      if (onPdfGenerated) {
+        onPdfGenerated(result.fileName);
+      }
+      setTimeout(() => setPdfFeedback(null), 4000);
+    } catch (err) {
+      console.error('Failed to generate inquiry PDF summary:', err);
+      setPdfFeedback('PDF তৈরি করতে সমস্যা হয়েছে, আবার চেষ্টা করুন।');
+      setTimeout(() => setPdfFeedback(null), 4000);
+    } finally {
+      setIsGeneratingPdf(false);
+    }
   };
 
   return (
@@ -27,10 +57,35 @@ export const InquiriesView: React.FC<InquiriesViewProps> = ({
           <h1 className="text-2xl font-bold text-slate-900">ভাড়াটিয়াদের আবেদনপত্রসমূহ</h1>
           <p className="text-sm text-slate-500">আপনার বাসা ভাড়ার বিজ্ঞাপনে আসা সকল আবেদন ও যোগাযোগের তালিকা</p>
         </div>
-        <div className="bg-emerald-50 text-emerald-800 text-xs font-semibold px-3 py-1.5 rounded-xl border border-emerald-200">
-          মোট আবেদন: {inquiries.length} টি
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="bg-emerald-50 text-emerald-800 text-xs font-semibold px-3 py-2 rounded-xl border border-emerald-200">
+            মোট আবেদন: {inquiries.length} টি
+          </div>
+
+          <button
+            id="btn-download-inquiries-pdf"
+            type="button"
+            onClick={handleDownloadPdfSummary}
+            disabled={isGeneratingPdf || inquiries.length === 0}
+            title="রেকর্ড সংরক্ষণের জন্য সকল আবেদনপত্রের PDF সারসংক্ষেপ ডাউনলোড করুন"
+            className="inline-flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all active:scale-98 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            {isGeneratingPdf ? (
+              <Loader2 className="w-4 h-4 animate-spin text-emerald-300" />
+            ) : (
+              <FileDown className="w-4 h-4 text-emerald-300" />
+            )}
+            <span>{isGeneratingPdf ? 'PDF তৈরি হচ্ছে...' : 'PDF সারসংক্ষেপ ডাউনলোড'}</span>
+          </button>
         </div>
       </div>
+
+      {pdfFeedback && (
+        <div className="mb-4 px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold flex items-center space-x-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <span>{pdfFeedback}</span>
+        </div>
+      )}
 
       {inquiries.length === 0 ? (
         <div className="text-center py-16 bg-white rounded-3xl border border-slate-200 p-8">
@@ -93,8 +148,21 @@ export const InquiriesView: React.FC<InquiriesViewProps> = ({
                 )}
               </div>
 
-              {/* Status Change Buttons */}
-              <div className="flex flex-row md:flex-col justify-end gap-2 shrink-0 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-4">
+              {/* Status Change & Action Buttons */}
+              <div className="flex flex-row flex-wrap md:flex-col justify-end gap-2 shrink-0 border-t md:border-t-0 md:border-l border-slate-100 pt-3 md:pt-0 md:pl-4">
+                {onOpenChat && (
+                  <button
+                    id={`btn-chat-inquiry-${inquiry.id}`}
+                    type="button"
+                    onClick={() => onOpenChat(inquiry)}
+                    title="বাড়িওয়ালা ও ভাড়াটিয়ার সাথে রিয়েল-টাইম চ্যাট করুন"
+                    className="px-3 py-2 bg-slate-900 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl flex items-center justify-center space-x-1.5 transition-colors shadow-2xs cursor-pointer"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-emerald-300" />
+                    <span>চ্যাট করুন</span>
+                  </button>
+                )}
+
                 <a
                   href={`tel:${inquiry.tenantPhone}`}
                   className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl flex items-center justify-center space-x-1 transition-colors"

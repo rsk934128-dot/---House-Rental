@@ -11,7 +11,7 @@ import {
   deleteGoogleContact, 
   getCachedContacts 
 } from '../services/contacts';
-import { getAccessToken, googleSignIn } from '../services/auth';
+import { getAccessToken, googleWorkspaceSignIn } from '../services/auth';
 
 interface GoogleContactsModalProps {
   isOpen: boolean;
@@ -89,7 +89,7 @@ export const GoogleContactsModal: React.FC<GoogleContactsModalProps> = ({
       let token = getAccessToken();
       if (!token) {
         // Try sign-in refresh
-        const res = await googleSignIn(false);
+        const res = await googleWorkspaceSignIn(false);
         token = res?.accessToken || null;
       }
 
@@ -179,7 +179,7 @@ export const GoogleContactsModal: React.FC<GoogleContactsModalProps> = ({
     try {
       let token = getAccessToken();
       if (!token) {
-        const res = await googleSignIn(false);
+        const res = await googleWorkspaceSignIn(false);
         token = res?.accessToken || null;
       }
       if (!token) throw new Error('গুগল অথেন্টিকেশন টোকেন পাওয়া যায়নি।');
@@ -258,7 +258,7 @@ export const GoogleContactsModal: React.FC<GoogleContactsModalProps> = ({
               <p className="font-medium">{error}</p>
               {!currentUser && (
                 <button
-                  onClick={() => googleSignIn(true)}
+                  onClick={() => googleWorkspaceSignIn(true)}
                   className="mt-2 px-3 py-1 bg-rose-600 text-white rounded-lg font-bold text-xs hover:bg-rose-700"
                 >
                   গুগল লগইন করুন

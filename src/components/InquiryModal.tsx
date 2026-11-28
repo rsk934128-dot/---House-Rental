@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { HouseRentalListing, RentalInquiry } from '../types';
 import { User } from 'firebase/auth';
 import { sendRentalInquiryViaGmail } from '../services/gmail';
-import { googleSignIn, getAccessToken } from '../services/auth';
+import { googleWorkspaceSignIn, getAccessToken } from '../services/auth';
 import { X, Send, Mail, Phone, Calendar, User as UserIcon, CheckCircle2, AlertCircle } from 'lucide-react';
 
 interface InquiryModalProps {
@@ -81,7 +81,7 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
       if (!token && !currentUser) {
         // Prompt login if needed
         try {
-          const authRes = await googleSignIn();
+          const authRes = await googleWorkspaceSignIn();
           token = authRes?.accessToken || null;
         } catch (authErr) {
           console.warn('Google sign in canceled or failed:', authErr);
@@ -124,7 +124,10 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
       status: 'pending',
       createdAt: new Date().toISOString(),
       sentViaGmail,
-      tenantUid: currentUser?.uid || undefined
+      tenantUid: currentUser?.uid || undefined,
+      landlordUid: listing.landlordUid || undefined,
+      landlordName: listing.landlordName,
+      landlordEmail: listing.landlordEmail
     };
 
     setIsLoading(false);

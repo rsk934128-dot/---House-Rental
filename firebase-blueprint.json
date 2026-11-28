@@ -64,7 +64,10 @@
         "status": { "type": "string", "enum": ["pending", "contacted", "booked", "rejected"] },
         "createdAt": { "type": "string" },
         "sentViaGmail": { "type": "boolean" },
-        "tenantUid": { "type": "string", "maxLength": 128 }
+        "tenantUid": { "type": "string", "maxLength": 128 },
+        "landlordUid": { "type": "string", "maxLength": 128 },
+        "landlordName": { "type": "string", "maxLength": 100 },
+        "landlordEmail": { "type": "string", "maxLength": 100 }
       },
       "required": ["id", "listingId", "listingTitle", "tenantName", "tenantPhone", "tenantEmail", "message"]
     },
@@ -85,10 +88,27 @@
         "occupation": { "type": "string", "maxLength": 100 },
         "bio": { "type": "string", "maxLength": 1000 },
         "notificationEmail": { "type": "boolean" },
+        "dailyEmailSummary": { "type": "boolean" },
         "verifiedIdentity": { "type": "boolean" },
         "joinedAt": { "type": "string" }
       },
       "required": ["uid", "displayName", "email", "role"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Real-time chat message between landlord and tenant for a specific rental inquiry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "inquiryId": { "type": "string", "maxLength": 128 },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 100 },
+        "senderRole": { "type": "string", "enum": ["landlord", "tenant"] },
+        "senderEmail": { "type": "string", "maxLength": 120 },
+        "text": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "inquiryId", "senderName", "senderRole", "text", "createdAt"]
     }
   },
   "firestore": {
@@ -99,6 +119,10 @@
     "/inquiries/{inquiryId}": {
       "schema": "Inquiry",
       "description": "Collection of rental inquiries and applications"
+    },
+    "/inquiries/{inquiryId}/messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Real-time chat messages scoped to a specific rental inquiry"
     },
     "/users/{userId}": {
       "schema": "UserProfile",

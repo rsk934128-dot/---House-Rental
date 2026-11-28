@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { 
   X, Smartphone, GitBranch, Download, CheckCircle2, Copy, 
-  Check, ArrowRight, ShieldCheck, Terminal, Sparkles, AlertCircle 
+  Check, ArrowRight, ShieldCheck, Terminal, Sparkles, AlertCircle, Globe, ExternalLink 
 } from 'lucide-react';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface ApkReleaseGuideModalProps {
   isOpen: boolean;
@@ -12,6 +13,7 @@ interface ApkReleaseGuideModalProps {
 export const ApkReleaseGuideModal: React.FC<ApkReleaseGuideModalProps> = ({ isOpen, onClose }) => {
   const [activeTab, setActiveTab] = useState<'github' | 'phone_install' | 'pwa'>('github');
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const { isInstallable, isInstalled, install } = usePWAInstall();
 
   if (!isOpen) return null;
 
@@ -241,17 +243,85 @@ git push origin main --tags`}
             </div>
           )}
 
-          {/* TAB 3: PWA Instant Option */}
+          {/* TAB 3: PWA & PWABuilder Option */}
           {activeTab === 'pwa' && (
             <div className="space-y-4">
-              <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl">
-                <h4 className="font-bold text-emerald-900 text-sm mb-1 flex items-center space-x-2">
-                  <Sparkles className="w-4 h-4 text-emerald-600" />
-                  <span>APK ডাউনলোড না করেও সরাসরি ওয়েব অ্যাপ ব্যবহার</span>
-                </h4>
+              <div className="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <h4 className="font-bold text-emerald-900 text-sm flex items-center space-x-2">
+                    <Sparkles className="w-4 h-4 text-emerald-600" />
+                    <span>PWABuilder প্রস্তুত ও সরাসরি অ্যাপ ইনস্টল</span>
+                  </h4>
+                  {isInstallable && !isInstalled && (
+                    <button
+                      type="button"
+                      id="btn-modal-pwa-install"
+                      onClick={install}
+                      className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5 shadow-xs transition-all cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>এখনই ইনস্টল করুন</span>
+                    </button>
+                  )}
+                </div>
                 <p className="text-xs text-slate-600">
-                  আমাদের অ্যাপটি সর্বাধুনিক Progressive Web App (PWA) প্রযুক্তি সাপোর্ট করে। কোনো APK ডাউনলোড ছাড়াই ব্রাউজার থেকে সরাসরি মোবাইলের হোম স্ক্রিনে সেভ করে অ্যাপের মতো ব্যবহার করা যায়।
+                  আমাদের অ্যাপটি সর্বাধুনিক Progressive Web App (PWA) ও Workbox অফলাইন ক্যাশিং প্রযুক্তি সাপোর্ট করে — যা <strong>PWABuilder.com</strong> থেকে সরাসরি Google Play Store (AAB/APK) ও Windows অ্যাপ প্যাকেজ তৈরির জন্য সম্পূর্ণ প্রস্তুত।
                 </p>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-[11px]">
+                  <div className="bg-white/90 px-2.5 py-1.5 rounded-xl border border-emerald-200 flex items-center space-x-1.5 text-emerald-900 font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>Web Manifest</span>
+                  </div>
+                  <div className="bg-white/90 px-2.5 py-1.5 rounded-xl border border-emerald-200 flex items-center space-x-1.5 text-emerald-900 font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>Service Worker</span>
+                  </div>
+                  <div className="bg-white/90 px-2.5 py-1.5 rounded-xl border border-emerald-200 flex items-center space-x-1.5 text-emerald-900 font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>Maskable 512px</span>
+                  </div>
+                  <div className="bg-white/90 px-2.5 py-1.5 rounded-xl border border-emerald-200 flex items-center space-x-1.5 text-emerald-900 font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>Offline Cache</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* PWABuilder Packaging Card */}
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-2xs space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h5 className="font-bold text-slate-900 text-xs sm:text-sm flex items-center space-x-1.5">
+                    <Globe className="w-4 h-4 text-emerald-600" />
+                    <span>PWABuilder দিয়ে Android APK / Play Store প্যাকেজ তৈরি</span>
+                  </h5>
+                  <a
+                    href="https://www.pwabuilder.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center space-x-1 text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200"
+                  >
+                    <span>pwabuilder.com</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  ১. আপনার অ্যাপের লাইভ URL কপি করে <strong>pwabuilder.com</strong>-এ পেস্ট করে <strong>Start</strong> চাপুন।<br />
+                  ২. Manifest ও Service Worker ভ্যালিডেশন সবুজ হলে <strong>Package For Stores</strong> &rarr; <strong>Android</strong> সিলেক্ট করে APK/AAB ডাউনলোড করুন।
+                </p>
+                {typeof window !== 'undefined' && (
+                  <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                    <span className="font-mono text-slate-700 truncate mr-2">{window.location.origin}</span>
+                    <button
+                      type="button"
+                      onClick={() => copyText(window.location.origin, 99)}
+                      className="shrink-0 inline-flex items-center space-x-1 text-emerald-700 font-semibold hover:text-emerald-900 cursor-pointer"
+                    >
+                      {copiedIndex === 99 ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedIndex === 99 ? 'কপি হয়েছে' : 'URL কপি'}</span>
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

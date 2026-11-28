@@ -70,6 +70,20 @@ export interface RentalInquiry {
   createdAt: string;
   sentViaGmail?: boolean;
   tenantUid?: string;
+  landlordUid?: string;
+  landlordName?: string;
+  landlordEmail?: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  inquiryId: string;
+  senderUid?: string;
+  senderName: string;
+  senderRole: 'landlord' | 'tenant';
+  senderEmail?: string;
+  text: string;
+  createdAt: string;
 }
 
 export interface FilterState {

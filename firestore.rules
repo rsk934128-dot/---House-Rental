@@ -52,6 +52,19 @@ service cloud.firestore {
         );
     }
 
+    function isValidChatMessage(data, inquiryId, messageId) {
+      return data.keys().hasAll(['id', 'inquiryId', 'senderName', 'senderRole', 'text', 'createdAt'])
+        && data.keys().hasOnly(['id', 'inquiryId', 'senderUid', 'senderName', 'senderRole', 'senderEmail', 'text', 'createdAt'])
+        && data.id == messageId
+        && data.inquiryId == inquiryId
+        && data.senderName is string && data.senderName.size() > 0 && data.senderName.size() <= 100
+        && data.senderRole in ['landlord', 'tenant']
+        && data.text is string && data.text.size() > 0 && data.text.size() <= 2000
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && (!('senderUid' in data) || data.senderUid == null || (isSignedIn() && data.senderUid == request.auth.uid))
+        && (!('senderEmail' in data) || data.senderEmail == null || (data.senderEmail is string && data.senderEmail.size() <= 120));
+    }
+
     // Inquiries Collection
     match /inquiries/{inquiryId} {
       // Read inquiry: anyone can read their own or relevant landlord
@@ -72,6 +85,24 @@ service cloud.firestore {
 
       // Allow delete
       allow delete: if isValidId(inquiryId);
+
+      // Real-time Chat Messages Subcollection for each Inquiry
+      match /messages/{messageId} {
+        allow read: if true;
+
+        allow create: if isValidId(inquiryId)
+          && isValidId(messageId)
+          && isValidChatMessage(request.resource.data, inquiryId, messageId)
+          && exists(/databases/$(database)/documents/inquiries/$(inquiryId));
+
+        // Chat messages are immutable once sent
+        allow update: if false;
+
+        allow delete: if isValidId(inquiryId)
+          && isValidId(messageId)
+          && isSignedIn()
+          && resource.data.senderUid == request.auth.uid;
+      }
     }
 
     // Users Profile Collection

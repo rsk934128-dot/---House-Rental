@@ -1,4 +1,11 @@
-import { signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User } from 'firebase/auth';
+import {
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  User
+} from 'firebase/auth';
 import { auth } from './firebase';
 import { SavedGoogleAccount } from '../types';
 
@@ -19,14 +26,29 @@ export const SCOPES = [
   'https://www.googleapis.com/auth/gmail.readonly'
 ];
 
-const provider = new GoogleAuthProvider();
-SCOPES.forEach(scope => provider.addScope(scope));
-// Enable Google multi-account selection dialog by default
-provider.setCustomParameters({
-  prompt: 'select_account'
-});
+// Universal Google provider with standard identity scopes (works for ANY Google / Gmail account)
+function createGoogleProvider(options?: {
+  includeWorkspaceScopes?: boolean;
+  forceAccountSelect?: boolean;
+  loginHint?: string;
+}): GoogleAuthProvider {
+  const googleProvider = new GoogleAuthProvider();
+  if (options?.includeWorkspaceScopes) {
+    SCOPES.forEach(scope => googleProvider.addScope(scope));
+  }
+  const params: Record<string, string> = {};
+  if (options?.forceAccountSelect !== false) {
+    params.prompt = 'select_account';
+  }
+  if (options?.loginHint) {
+    params.login_hint = options.loginHint;
+  }
+  if (Object.keys(params).length > 0) {
+    googleProvider.setCustomParameters(params);
+  }
+  return googleProvider;
+}
 
-let isSigningIn = false;
 let cachedAccessToken: string | null = null;
 
 export const SAVED_ACCOUNTS_KEY = 'bd_house_rental_google_accounts_v1';
@@ -90,14 +112,30 @@ export const removeSavedGoogleAccount = (uid: string): SavedGoogleAccount[] => {
   }
 };
 
-// Initialize auth state listener
+// Initialize auth state listener & capture any pending redirect result
 export const initAuth = (
   onAuthSuccess?: (user: User, token: string | null) => void,
   onAuthFailure?: () => void
 ) => {
+  // Handle redirect sign-in result (e.g. mobile browsers / popup-blocked fallback)
+  getRedirectResult(auth)
+    .then((result) => {
+      if (result?.user) {
+        const credential = GoogleAuthProvider.credentialFromResult(result);
+        if (credential?.accessToken) {
+          cachedAccessToken = credential.accessToken;
+        }
+        saveGoogleAccountToHistory(result.user);
+      }
+    })
+    .catch((err) => {
+      if (err?.code && err.code !== 'auth/no-auth-event') {
+        console.warn('Redirect sign-in note:', err.code, err.message);
+      }
+    });
+
   return onAuthStateChanged(auth, async (user: User | null) => {
     if (user) {
-      // Automatically keep saved accounts updated
       saveGoogleAccountToHistory(user);
       if (onAuthSuccess) onAuthSuccess(user, cachedAccessToken);
     } else {
@@ -107,20 +145,32 @@ export const initAuth = (
   });
 };
 
+export interface GoogleSignInOptions {
+  forceAccountSelect?: boolean;
+  includeWorkspaceScopes?: boolean;
+  loginHint?: string;
+}
+
 /**
- * Sign in with Google with multi-account picker prompted
+ * Universal Sign in with ANY Google Account.
+ * Uses standard email/profile scopes by default so any Gmail/Workspace account can sign in freely.
  */
 export const googleSignIn = async (
-  forceAccountSelect: boolean = true
+  optionsOrForceSelect: boolean | GoogleSignInOptions = true
 ): Promise<{ user: User; accessToken: string | null } | null> => {
+  const options: GoogleSignInOptions =
+    typeof optionsOrForceSelect === 'boolean'
+      ? { forceAccountSelect: optionsOrForceSelect }
+      : optionsOrForceSelect;
+
+  const googleProvider = createGoogleProvider({
+    forceAccountSelect: options.forceAccountSelect ?? true,
+    includeWorkspaceScopes: options.includeWorkspaceScopes ?? false,
+    loginHint: options.loginHint
+  });
+
   try {
-    isSigningIn = true;
-    if (forceAccountSelect) {
-      provider.setCustomParameters({
-        prompt: 'select_account'
-      });
-    }
-    const result = await signInWithPopup(auth, provider);
+    const result = await signInWithPopup(auth, googleProvider);
     const credential = GoogleAuthProvider.credentialFromResult(result);
     cachedAccessToken = credential?.accessToken || null;
 
@@ -130,7 +180,6 @@ export const googleSignIn = async (
 
     return { user: result.user, accessToken: cachedAccessToken };
   } catch (error: any) {
-    // Normal user cancellation or closing popup should not trigger errors or crash
     const errorCode = error?.code || '';
     const errorMessage = error?.message || '';
 
@@ -140,50 +189,74 @@ export const googleSignIn = async (
       errorCode === 'auth/user-cancelled' ||
       errorMessage.includes('popup-closed-by-user')
     ) {
-      // User simply closed the popup or clicked away, safe return null
       return null;
     }
 
-    if (errorCode === 'auth/popup-blocked') {
-      console.warn('Google sign-in popup was blocked by browser. Please allow popups or open in a new tab.');
+    if (errorCode === 'auth/popup-blocked' || errorCode === 'auth/operation-not-supported-in-this-environment') {
+      console.warn('Google sign-in popup was blocked by browser:', errorCode);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('auth-mobile-notice', {
           detail: {
             type: 'popup-blocked',
-            message: 'মোবাইল ব্রাউজারে গুগল লগইন পপআপ ব্লক রয়েছে। ব্রাউজার সেটিংসে Pop-ups এলাও (Allow) করুন।'
+            message: 'ব্রাউজারে পপআপ ব্লক রয়েছে। Pop-ups এলাও করুন অথবা "Redirect লগইন" ব্যবহার করুন।'
           }
         }));
       }
       return null;
     }
 
-    // For any unexpected network or auth issues, log as warning
     console.warn('Google sign in warning:', errorCode, errorMessage);
     if (typeof window !== 'undefined' && errorMessage) {
       window.dispatchEvent(new CustomEvent('auth-mobile-notice', {
         detail: {
           type: 'auth-error',
-          message: errorCode === 'auth/network-request-failed' 
-            ? 'ইন্টারনেট সংযোগ চেক করুন এবং পুনরায় চেষ্টা করুন।' 
-            : 'লগইন করতে সমস্যা হচ্ছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
+          message: errorCode === 'auth/network-request-failed'
+            ? 'ইন্টারনেট সংযোগ চেক করুন এবং পুনরায় চেষ্টা করুন।'
+            : errorCode === 'auth/unauthorized-domain'
+              ? 'এই ডোমেইনটি Firebase Auth-এ অনুমোদিত নয়।'
+              : 'লগইন করতে সমস্যা হচ্ছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
         }
       }));
     }
     return null;
-  } finally {
-    isSigningIn = false;
   }
 };
 
 /**
- * Switch to another Google Account (Multi-account switch)
+ * Redirect-based Google Sign-In (ideal for mobile WebViews or strict popup-blocking browsers)
  */
-export const switchGoogleAccount = async (): Promise<{ user: User; accessToken: string | null } | null> => {
-  // Always force select_account dialog
-  provider.setCustomParameters({
-    prompt: 'select_account'
+export const googleSignInWithRedirect = async (loginHint?: string): Promise<void> => {
+  const googleProvider = createGoogleProvider({
+    forceAccountSelect: true,
+    includeWorkspaceScopes: false,
+    loginHint
   });
-  return await googleSignIn(true);
+  await signInWithRedirect(auth, googleProvider);
+};
+
+/**
+ * Google Sign-In requesting Workspace (Contacts & Gmail) scopes
+ */
+export const googleWorkspaceSignIn = async (
+  forceAccountSelect: boolean = true
+): Promise<{ user: User; accessToken: string | null } | null> => {
+  return await googleSignIn({
+    forceAccountSelect,
+    includeWorkspaceScopes: true
+  });
+};
+
+/**
+ * Switch to another Google Account (or specific saved email via loginHint)
+ */
+export const switchGoogleAccount = async (
+  loginHint?: string
+): Promise<{ user: User; accessToken: string | null } | null> => {
+  return await googleSignIn({
+    forceAccountSelect: true,
+    includeWorkspaceScopes: false,
+    loginHint
+  });
 };
 
 export const getAccessToken = (): string | null => {

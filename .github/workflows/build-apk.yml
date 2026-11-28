@@ -47,9 +47,10 @@ jobs:
       - name: Build Web Application
         run: npm run build
 
-      - name: Setup Capacitor Android
+      - name: Setup Capacitor Android & App Logo
         run: |
           npx cap add android || true
+          npx capacitor-assets generate --android
           npx cap sync android
 
       - name: Make Gradlew Executable

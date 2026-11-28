@@ -26,6 +26,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   setActiveTab,
   myListingsCount,
   inquiriesCount,
+  onOpenSignInModal,
   onOpenProfile,
   onOpenMultiAccount,
   onOpenContacts,
@@ -35,6 +36,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const handleSignIn = async () => {
+    if (onOpenSignInModal) {
+      onOpenSignInModal();
+      return;
+    }
     try {
       setIsSigningIn(true);
       await googleSignIn();
@@ -244,7 +249,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                     id="btn-google-signin"
                     onClick={handleSignIn}
                     disabled={isSigningIn}
-                    className="gsi-material-button inline-flex items-center px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 border border-slate-300 shadow-2xs rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 transition-colors shrink-0"
+                    title="যেকোনো গুগল একাউন্ট দিয়ে লগইন করুন"
+                    className="gsi-material-button inline-flex items-center px-2.5 py-1.5 sm:px-3.5 sm:py-1.5 border border-slate-300 shadow-2xs rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 hover:border-emerald-400 transition-colors shrink-0 cursor-pointer"
                   >
                     <div className="gsi-material-button-content-wrapper flex items-center space-x-1.5">
                       <div className="gsi-material-button-icon w-4 h-4 shrink-0">
@@ -255,8 +261,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
                         </svg>
                       </div>
-                      <span className="gsi-material-button-contents font-medium text-slate-700">
-                        {isSigningIn ? '...' : 'লগইন'}
+                      <span className="gsi-material-button-contents font-semibold text-slate-700">
+                        {isSigningIn ? '...' : 'গুগল লগইন'}
                       </span>
                     </div>
                   </button>
@@ -302,6 +308,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         setActiveTab={setActiveTab}
         myListingsCount={myListingsCount}
         inquiriesCount={inquiriesCount}
+        onOpenSignInModal={onOpenSignInModal}
         onOpenProfile={onOpenProfile || (() => {})}
         onOpenMultiAccount={onOpenMultiAccount || (() => {})}
         onOpenContacts={onOpenContacts || (() => {})}
