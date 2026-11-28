@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { HouseRentalListing } from '../types';
 import { Camera, MapPin, Plus, Trash2, CheckCircle2, UploadCloud, Info, Sparkles } from 'lucide-react';
 import { BANGLADESH_AREAS } from '../data/mockListings';
+import { useLanguage } from '../context/LanguageContext';
 
 interface PostListingFormProps {
   userEmail?: string;
@@ -20,6 +21,7 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
   onSubmitSuccess,
   onCancel
 }) => {
+  const { bi, formatNumber, translateArea } = useLanguage();
   const [title, setTitle] = useState('');
   const [propertyType, setPropertyType] = useState<'family' | 'bachelor' | 'sublet' | 'office' | 'hostel'>('family');
   const [rentAmount, setRentAmount] = useState<number | ''>('');
@@ -74,7 +76,10 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
     if (!navigator.geolocation) {
       setLocationFeedback({
         type: 'error',
-        message: 'আপনার ব্রাউজারে স্বয়ংক্রিয় লোকেশন সমর্থিত নয়। অনুগ্রহ করে নিচে ঠিকানা লিখে দিন।'
+        message: bi(
+          'আপনার ব্রাউজারে স্বয়ংক্রিয় লোকেশন সমর্থিত নয়। অনুগ্রহ করে নিচে ঠিকানা লিখে দিন।',
+          'Geolocation is not supported in your browser. Please enter your address below.'
+        )
       });
       return;
     }
@@ -86,7 +91,10 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
         setIsDetectingLocation(false);
         setLocationFeedback({
           type: 'success',
-          message: 'আপনার বর্তমান অক্ষাংশ ও দ্রাঘিমাংশ সফলভাবে চিহ্নিত করা হয়েছে।'
+          message: bi(
+            'আপনার বর্তমান অক্ষাংশ ও দ্রাঘিমাংশ সফলভাবে চিহ্নিত করা হয়েছে।',
+            'Your current latitude and longitude have been detected successfully.'
+          )
         });
       },
       (err) => {
@@ -94,7 +102,10 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
         setIsDetectingLocation(false);
         setLocationFeedback({
           type: 'error',
-          message: 'লোকেশন স্বয়ংক্রিয়ভাবে পাওয়া যায়নি। অনুগ্রহ করে নিচের ঘরে ঠিকানা লিখে দিন।'
+          message: bi(
+            'লোকেশন স্বয়ংক্রিয়ভাবে পাওয়া যায়নি। অনুগ্রহ করে নিচের ঘরে ঠিকানা লিখে দিন।',
+            'Could not detect location automatically. Please type your address below.'
+          )
         });
       },
       { timeout: 10000 }
@@ -132,13 +143,13 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
     e.preventDefault();
     const newErrors: Record<string, string> = {};
 
-    if (!title.trim()) newErrors.title = 'বিজ্ঞাপনের শিরোনাম আবশ্যক';
-    if (!rentAmount) newErrors.rentAmount = 'মাসিক ভাড়ার পরিমাণ দিন';
-    if (!fullAddress.trim()) newErrors.fullAddress = 'পূর্ণ ঠিকানা আবশ্যক';
-    if (!landlordName.trim()) newErrors.landlordName = 'বাড়িওয়ালার নাম আবশ্যক';
-    if (!landlordPhone.trim()) newErrors.landlordPhone = 'যোগাযোগের মোবাইল নম্বর আবশ্যক';
-    if (!landlordEmail.trim()) newErrors.landlordEmail = 'ইমেইল এড্রেস আবশ্যক';
-    if (images.length === 0) newErrors.images = 'কমপক্ষে একটি বাড়ির ছবি আপলোড করুন';
+    if (!title.trim()) newErrors.title = bi('বিজ্ঞাপনের শিরোনাম আবশ্যক', 'Listing title is required');
+    if (!rentAmount) newErrors.rentAmount = bi('মাসিক ভাড়ার পরিমাণ দিন', 'Monthly rent amount is required');
+    if (!fullAddress.trim()) newErrors.fullAddress = bi('পূর্ণ ঠিকানা আবশ্যক', 'Full address is required');
+    if (!landlordName.trim()) newErrors.landlordName = bi('বাড়িওয়ালার নাম আবশ্যক', 'Landlord name is required');
+    if (!landlordPhone.trim()) newErrors.landlordPhone = bi('যোগাযোগের মোবাইল নম্বর আবশ্যক', 'Contact phone number is required');
+    if (!landlordEmail.trim()) newErrors.landlordEmail = bi('ইমেইল এড্রেস আবশ্যক', 'Email address is required');
+    if (images.length === 0) newErrors.images = bi('কমপক্ষে একটি বাড়ির ছবি আপলোড করুন', 'Upload at least one property photo');
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -195,11 +206,16 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
       <div className="bg-gradient-to-r from-emerald-700 to-teal-800 rounded-3xl p-6 sm:p-8 text-white mb-8 shadow-lg">
         <div className="flex items-center space-x-3 text-emerald-200 text-sm font-semibold mb-2">
           <UploadCloud className="w-5 h-5" />
-          <span>বাড়িওয়ালাদের জন্য সহজ ফরম</span>
+          <span>{bi('বাড়িওয়ালাদের জন্য সহজ ফরম', 'Easy Landlord Form')}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">আপনার বাসা বাড়ি ভাড়ার বিজ্ঞাপন দিন</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+          {bi('আপনার বাসা বাড়ি ভাড়ার বিজ্ঞাপন দিন', 'Post Your House Rental Listing')}
+        </h1>
         <p className="text-sm sm:text-base text-emerald-100 mt-2 max-w-2xl">
-          ছবি তুলুন, ঠিকানা ও রুমের বিবরণ দিন। আগ্রহী ভাড়াটিয়ারা সরাসরি আপনার সাথে যোগাযোগ এবং অনলাইনে আবেদন করতে পারবে।
+          {bi(
+            'ছবি তুলুন, ঠিকানা ও রুমের বিবরণ দিন। আগ্রহী ভাড়াটিয়ারা সরাসরি আপনার সাথে যোগাযোগ এবং অনলাইনে আবেদন করতে পারবে।',
+            'Upload photos, add address and room details. Interested tenants can contact you directly and apply online.'
+          )}
         </p>
       </div>
 
@@ -209,22 +225,25 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
         <section className="space-y-5">
           <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-              <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">১</span>
-              <span>বাসার মূল বিবরণ ও ধরণ</span>
+              <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">{formatNumber(1)}</span>
+              <span>{bi('বাসার মূল বিবরণ ও ধরণ', 'Basic Info & Property Type')}</span>
             </h2>
-            <span className="text-xs text-slate-400">* চিহ্নিত ঘরগুলো বাধ্যতামূলক</span>
+            <span className="text-xs text-slate-400">{bi('* চিহ্নিত ঘরগুলো বাধ্যতামূলক', '* Fields are required')}</span>
           </div>
 
           <div>
             <label className="block text-sm font-semibold text-slate-800 mb-1.5">
-              বিজ্ঞাপনের আকর্ষণীয় শিরোনাম *
+              {bi('বিজ্ঞাপনের আকর্ষণীয় শিরোনাম *', 'Listing Title *')}
             </label>
             <input
               id="input-title"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="যেমন: মিরপুর ১০ এ মেট্রোরেলের কাছে ৩ বেডরুমের আলো-বাতাসপূর্ণ ফ্ল্যাট"
+              placeholder={bi(
+                'যেমন: মিরপুর ১০ এ মেট্রোরেলের কাছে ৩ বেডরুমের আলো-বাতাসপূর্ণ ফ্ল্যাট',
+                'e.g. Bright 3-Bedroom Apartment Near Mirpur-10 Metro Station'
+              )}
               className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm"
             />
             {errors.title && <p className="text-rose-500 text-xs mt-1">{errors.title}</p>}
@@ -232,42 +251,42 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">বাসার ধরণ *</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('বাসার ধরণ *', 'Property Type *')}</label>
               <select
                 id="select-property-type"
                 value={propertyType}
                 onChange={(e) => setPropertyType(e.target.value as any)}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm"
               >
-                <option value="family">পারিবারিক ফ্ল্যাট (Family)</option>
-                <option value="bachelor">ব্যাচেলর মেস/ফ্ল্যাট (Bachelor)</option>
-                <option value="sublet">সাবলেট রুম (Sublet)</option>
-                <option value="office">অফিস স্পেস (Commercial)</option>
-                <option value="hostel">হোস্টেল রুম (Hostel)</option>
+                <option value="family">{bi('পারিবারিক ফ্ল্যাট (Family)', 'Family Apartment')}</option>
+                <option value="bachelor">{bi('ব্যাচেলর মেস/ফ্ল্যাট (Bachelor)', 'Bachelor Mess / Flat')}</option>
+                <option value="sublet">{bi('সাবলেট রুম (Sublet)', 'Sublet Room')}</option>
+                <option value="office">{bi('অফিস স্পেস (Commercial)', 'Commercial / Office Space')}</option>
+                <option value="hostel">{bi('হোস্টেল রুম (Hostel)', 'Hostel Room')}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">মাসিক ভাড়া (টাকা) *</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('মাসিক ভাড়া (টাকা) *', 'Monthly Rent (৳ BDT) *')}</label>
               <input
                 id="input-rent-amount"
                 type="number"
                 value={rentAmount}
                 onChange={(e) => setRentAmount(e.target.value ? Number(e.target.value) : '')}
-                placeholder="যেমন: ২২০০০"
+                placeholder={bi('যেমন: ২২০০০', 'e.g. 22000')}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm font-mono"
               />
               {errors.rentAmount && <p className="text-rose-500 text-xs mt-1">{errors.rentAmount}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">সার্ভিস চার্জ (ঐচ্ছিক)</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('সার্ভিস চার্জ (ঐচ্ছিক)', 'Service Charge (Optional)')}</label>
               <input
                 id="input-service-charge"
                 type="number"
                 value={serviceCharge}
                 onChange={(e) => setServiceCharge(e.target.value ? Number(e.target.value) : '')}
-                placeholder="যেমন: ৩৫০০"
+                placeholder={bi('যেমন: ৩৫০০', 'e.g. 3500')}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm font-mono"
               />
             </div>
@@ -275,37 +294,37 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">অগ্রিম জামানত (টাকা)</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('অগ্রিম জামানত (টাকা)', 'Advance Deposit (৳ BDT)')}</label>
               <input
                 id="input-advance"
                 type="number"
                 value={advanceDeposit}
                 onChange={(e) => setAdvanceDeposit(e.target.value ? Number(e.target.value) : '')}
-                placeholder="যেমন: ৪৪০০০ (২ মাসের ভাড়া)"
+                placeholder={bi('যেমন: ৪৪০০০ (২ মাসের ভাড়া)', 'e.g. 44000 (2 months rent)')}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">কবে থেকে ভাড়া দেওয়া হবে?</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('কবে থেকে ভাড়া দেওয়া হবে?', 'Available From')}</label>
               <input
                 id="input-available-from"
                 type="text"
                 value={availableFrom}
                 onChange={(e) => setAvailableFrom(e.target.value)}
-                placeholder="যেমন: ১লা নভেম্বর ২০২৪"
+                placeholder={bi('যেমন: ১লা নভেম্বর ২০২৪', 'e.g. 1st of next month')}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">মোট আয়তন (বর্গফুট / Sqft)</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('মোট আয়তন (বর্গফুট / Sqft)', 'Total Area (Sqft)')}</label>
               <input
                 id="input-size-sqft"
                 type="number"
                 value={sizeSqFt}
                 onChange={(e) => setSizeSqFt(e.target.value ? Number(e.target.value) : '')}
-                placeholder="যেমন: ১৩৫০"
+                placeholder={bi('যেমন: ১৩৫০', 'e.g. 1350')}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm font-mono"
               />
             </div>
@@ -314,62 +333,62 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
           {/* Rooms count */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">বেডরুম সংখ্যা</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">{bi('বেডরুম সংখ্যা', 'Bedrooms')}</label>
               <select
                 value={bedrooms}
                 onChange={(e) => setBedrooms(Number(e.target.value))}
                 className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-sm"
               >
                 {[1, 2, 3, 4, 5, 6].map(num => (
-                  <option key={num} value={num}>{num} টি বেডরুম</option>
+                  <option key={num} value={num}>{formatNumber(num)} {bi('টি বেডরুম', 'Bedrooms')}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">বাথরুম সংখ্যা</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">{bi('বাথরুম সংখ্যা', 'Bathrooms')}</label>
               <select
                 value={bathrooms}
                 onChange={(e) => setBathrooms(Number(e.target.value))}
                 className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-sm"
               >
                 {[1, 2, 3, 4, 5].map(num => (
-                  <option key={num} value={num}>{num} টি বাথরুম</option>
+                  <option key={num} value={num}>{formatNumber(num)} {bi('টি বাথরুম', 'Bathrooms')}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">বারান্দা সংখ্যা</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">{bi('বারান্দা সংখ্যা', 'Balconies')}</label>
               <select
                 value={balconies}
                 onChange={(e) => setBalconies(Number(e.target.value))}
                 className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-sm"
               >
                 {[0, 1, 2, 3, 4].map(num => (
-                  <option key={num} value={num}>{num} টি বারান্দা</option>
+                  <option key={num} value={num}>{formatNumber(num)} {bi('টি বারান্দা', 'Balconies')}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">কত তলা?</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">{bi('কত তলা?', 'Floor Level')}</label>
               <input
                 type="text"
                 value={floor}
                 onChange={(e) => setFloor(e.target.value)}
-                placeholder="যেমন: ৪র্থ তলা"
+                placeholder={bi('যেমন: ৪র্থ তলা', 'e.g. 4th Floor')}
                 className="w-full p-2.5 rounded-lg border border-slate-300 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">মোট বিল্ডিং তলা</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">{bi('মোট বিল্ডিং তলা', 'Total Floors')}</label>
               <input
                 type="text"
                 value={totalFloors}
                 onChange={(e) => setTotalFloors(e.target.value)}
-                placeholder="যেমন: ৮ তলা ভবন"
+                placeholder={bi('যেমন: ৮ তলা ভবন', 'e.g. 8-Story Building')}
                 className="w-full p-2.5 rounded-lg border border-slate-300 text-sm"
               />
             </div>
@@ -378,19 +397,23 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
 
         {/* Step 2: Location Information */}
         <section className="space-y-5 pt-4 border-t border-slate-100">
-          <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
+          <div className="border-b border-slate-200 pb-3 flex items-center justify-between gap-2">
             <h2 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-              <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">২</span>
-              <span>লোকেশন ও ঠিকানা</span>
+              <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">{formatNumber(2)}</span>
+              <span>{bi('লোকেশন ও ঠিকানা', 'Location & Address')}</span>
             </h2>
             <button
               type="button"
               onClick={handleDetectLocation}
               disabled={isDetectingLocation}
-              className="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold px-3 py-1.5 rounded-lg flex items-center space-x-1.5 transition-colors border border-emerald-200"
+              className="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold px-3 py-1.5 rounded-lg flex items-center space-x-1.5 transition-colors border border-emerald-200 cursor-pointer shrink-0"
             >
               <MapPin className="w-3.5 h-3.5" />
-              <span>{isDetectingLocation ? 'শনাক্ত হচ্ছে...' : 'আমার বর্তমান লোকেশন নিন'}</span>
+              <span>
+                {isDetectingLocation
+                  ? bi('শনাক্ত হচ্ছে...', 'Detecting...')
+                  : bi('আমার বর্তমান লোকেশন নিন', 'Detect My Location')}
+              </span>
             </button>
           </div>
 
@@ -406,65 +429,65 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">শহর / বিভাগ *</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('শহর / বিভাগ *', 'City / Division *')}</label>
               <select
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm"
               >
-                <option value="ঢাকা">ঢাকা (Dhaka)</option>
-                <option value="চট্টগ্রাম">চট্টগ্রাম (Chittagong)</option>
-                <option value="সিলেট">সিলেট (Sylhet)</option>
-                <option value="রাজশাহী">রাজশাহী (Rajshahi)</option>
-                <option value="খুলনা">খুলনা (Khulna)</option>
-                <option value="বরিশাল">বরিশাল (Barishal)</option>
-                <option value="রংপুর">রংপুর (Rangpur)</option>
-                <option value="ময়মনসিংহ">ময়মনসিংহ (Mymensingh)</option>
+                <option value="ঢাকা">{bi('ঢাকা (Dhaka)', 'Dhaka')}</option>
+                <option value="চট্টগ্রাম">{bi('চট্টগ্রাম (Chittagong)', 'Chattogram')}</option>
+                <option value="সিলেট">{bi('সিলেট (Sylhet)', 'Sylhet')}</option>
+                <option value="রাজশাহী">{bi('রাজশাহী (Rajshahi)', 'Rajshahi')}</option>
+                <option value="খুলনা">{bi('খুলনা (Khulna)', 'Khulna')}</option>
+                <option value="বরিশাল">{bi('বরিশাল (Barishal)', 'Barishal')}</option>
+                <option value="রংপুর">{bi('রংপুর (Rangpur)', 'Rangpur')}</option>
+                <option value="ময়মনসিংহ">{bi('ময়মনসিংহ (Mymensingh)', 'Mymensingh')}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">এলাকা / জোন *</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('এলাকা / জোন *', 'Area / Zone *')}</label>
               <select
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm"
               >
                 {BANGLADESH_AREAS.filter(a => a !== 'সব এলাকা').map(a => (
-                  <option key={a} value={a}>{a}</option>
+                  <option key={a} value={a}>{translateArea(a)}</option>
                 ))}
               </select>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-slate-800 mb-1.5">পূর্ণাঙ্গ ঠিকানা (বাড়ি, রোড, ব্লক) *</label>
+            <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('পূর্ণাঙ্গ ঠিকানা (বাড়ি, রোড, ব্লক) *', 'Full Address (House, Road, Block) *')}</label>
             <input
               id="input-full-address"
               type="text"
               value={fullAddress}
               onChange={(e) => setFullAddress(e.target.value)}
-              placeholder="যেমন: বাড়ি #৪৫, রোড #৬, ব্লক-সি, মিরপুর-১০, ঢাকা"
+              placeholder={bi('যেমন: বাড়ি #৪৫, রোড #৬, ব্লক-সি, মিরপুর-১০, ঢাকা', 'e.g. House #45, Road #6, Block-C, Mirpur-10, Dhaka')}
               className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm"
             />
             {errors.fullAddress && <p className="text-rose-500 text-xs mt-1">{errors.fullAddress}</p>}
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-slate-800 mb-1.5">কাছের ল্যান্ডমার্ক / চেনার সহজ উপায়</label>
+            <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('কাছের ল্যান্ডমার্ক / চেনার সহজ উপায়', 'Nearby Landmark / Directions')}</label>
             <input
               type="text"
               value={landmark}
               onChange={(e) => setLandmark(e.target.value)}
-              placeholder="যেমন: গোল চত্বর ও মেট্রো স্টেশন থেকে ২ মিনিট হাঁটার দূরত্ব"
+              placeholder={bi('যেমন: গোল চত্বর ও মেট্রো স্টেশন থেকে ২ মিনিট হাঁটার দূরত্ব', 'e.g. 2 min walk from Metro Station & Golchattar')}
               className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm"
             />
           </div>
 
           {latitude && longitude && (
             <div className="bg-slate-50 p-3 rounded-xl text-xs text-slate-500 flex items-center justify-between">
-              <span>ম্যাপ কোঅর্ডিনেট: {latitude}, {longitude}</span>
-              <span className="text-emerald-600 font-medium">✓ ম্যাপ লোকেশন যুক্ত করা হয়েছে</span>
+              <span>{bi('ম্যাপ কোঅর্ডিনেট:', 'Map Coordinates:')} {latitude}, {longitude}</span>
+              <span className="text-emerald-600 font-medium">{bi('✓ ম্যাপ লোকেশন যুক্ত করা হয়েছে', '✓ Map location attached')}</span>
             </div>
           )}
         </section>
@@ -473,10 +496,10 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
         <section className="space-y-5 pt-4 border-t border-slate-100">
           <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-              <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">৩</span>
-              <span>বাড়ির ছবি তুলে আপলোড করুন</span>
+              <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">{formatNumber(3)}</span>
+              <span>{bi('বাড়ির ছবি তুলে আপলোড করুন', 'Upload Property Photos')}</span>
             </h2>
-            <span className="text-xs text-emerald-700 font-semibold">{images.length} টি ছবি যুক্ত আছে</span>
+            <span className="text-xs text-emerald-700 font-semibold">{formatNumber(images.length)} {bi('টি ছবি যুক্ত আছে', 'photos attached')}</span>
           </div>
 
           {/* Upload trigger buttons */}
@@ -486,8 +509,8 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
               <div className="w-12 h-12 rounded-full bg-emerald-100 group-hover:scale-110 text-emerald-700 flex items-center justify-center mb-2 transition-transform">
                 <Camera className="w-6 h-6" />
               </div>
-              <span className="text-sm font-bold text-slate-800">ক্যামেরা দিয়ে ছবি তুলুন বা ফাইল বাছুন</span>
-              <span className="text-xs text-slate-500 mt-1">ক্লিক করে ড্রাইভ, মোবাইল গ্যালারি বা সরাসরি ফটো তুলুন</span>
+              <span className="text-sm font-bold text-slate-800">{bi('ক্যামেরা দিয়ে ছবি তুলুন বা ফাইল বাছুন', 'Take Photo or Choose Files')}</span>
+              <span className="text-xs text-slate-500 mt-1">{bi('ক্লিক করে ড্রাইভ, মোবাইল গ্যালারি বা সরাসরি ফটো তুলুন', 'Click to select from gallery, Drive, or camera')}</span>
               <input
                 type="file"
                 accept="image/*"
@@ -499,7 +522,7 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
 
             {/* URL input */}
             <div className="border border-slate-200 p-5 rounded-2xl flex flex-col justify-center space-y-2">
-              <span className="text-xs font-semibold text-slate-700">অনলাইন ছবির লিংক যোগ করুন (ঐচ্ছিক)</span>
+              <span className="text-xs font-semibold text-slate-700">{bi('অনলাইন ছবির লিংক যোগ করুন (ঐচ্ছিক)', 'Add Online Image URL (Optional)')}</span>
               <div className="flex space-x-2">
                 <input
                   type="url"
@@ -511,13 +534,13 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
                 <button
                   type="button"
                   onClick={handleAddImageUrl}
-                  className="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold flex items-center space-x-1"
+                  className="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold flex items-center space-x-1 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>যোগ</span>
+                  <span>{bi('যোগ', 'Add')}</span>
                 </button>
               </div>
-              <p className="text-[11px] text-slate-400">ড্রপবক্স, গুগল ড্রাইভ বা ইমেজ হোস্ট লিংক দিতে পারেন</p>
+              <p className="text-[11px] text-slate-400">{bi('ড্রপবক্স, গুগল ড্রাইভ বা ইমেজ হোস্ট লিংক দিতে পারেন', 'Paste any Dropbox, Google Drive, or image host URL')}</p>
             </div>
           </div>
 
@@ -532,14 +555,14 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
                   <button
                     type="button"
                     onClick={() => handleRemoveImage(index)}
-                    className="absolute top-2 right-2 p-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full opacity-90 hover:opacity-100 transition-opacity"
-                    title="ছবি মুছুন"
+                    className="absolute top-2 right-2 p-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full opacity-90 hover:opacity-100 transition-opacity cursor-pointer"
+                    title={bi('ছবি মুছুন', 'Remove photo')}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                   {index === 0 && (
                     <span className="absolute bottom-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">
-                      প্রধান কভার
+                      {bi('প্রধান কভার', 'Main Cover')}
                     </span>
                   )}
                 </div>
@@ -552,36 +575,36 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
         <section className="space-y-5 pt-4 border-t border-slate-100">
           <div className="border-b border-slate-200 pb-3">
             <h2 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-              <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">৪</span>
-              <span>গ্যাস, পার্কিং ও সুযোগ-সুবিধা</span>
+              <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">{formatNumber(4)}</span>
+              <span>{bi('গ্যাস, পার্কিং ও সুযোগ-সুবিধা', 'Gas, Parking & Amenities')}</span>
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">গ্যাস সুবিধা</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('গ্যাস সুবিধা', 'Gas Facility')}</label>
               <select
                 value={gasFacility}
                 onChange={(e) => setGasFacility(e.target.value as any)}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm"
               >
-                <option value="line">সরকারি লাইন গ্যাস (সার্বক্ষণিক)</option>
-                <option value="cylinder">সিলিন্ডার গ্যাস সুবিধা</option>
-                <option value="none">গ্যাস সংযোগ নেই</option>
+                <option value="line">{bi('সরকারি লাইন গ্যাস (সার্বক্ষণিক)', 'Govt Line Gas (24/7)')}</option>
+                <option value="cylinder">{bi('সিলিন্ডার গ্যাস সুবিধা', 'Cylinder Gas Facility')}</option>
+                <option value="none">{bi('গ্যাস সংযোগ নেই', 'No Gas Connection')}</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">পার্কিং সুবিধা</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('পার্কিং সুবিধা', 'Parking Facility')}</label>
               <select
                 value={parking}
                 onChange={(e) => setParking(e.target.value as any)}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-sm"
               >
-                <option value="car">গাড়ি পার্কিং (Car Parking)</option>
-                <option value="bike">বাইক পার্কিং (Bike Parking)</option>
-                <option value="both">গাড়ি ও বাইক উভয় পার্কিং</option>
-                <option value="none">পার্কিং সুবিধা নেই</option>
+                <option value="car">{bi('গাড়ি পার্কিং (Car Parking)', 'Car Parking')}</option>
+                <option value="bike">{bi('বাইক পার্কিং (Bike Parking)', 'Bike Parking')}</option>
+                <option value="both">{bi('গাড়ি ও বাইক উভয় পার্কিং', 'Car & Bike Parking')}</option>
+                <option value="none">{bi('পার্কিং সুবিধা নেই', 'No Parking')}</option>
               </select>
             </div>
           </div>
@@ -595,7 +618,7 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
                 onChange={(e) => setLift(e.target.checked)}
                 className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
               />
-              <span className="text-xs sm:text-sm font-medium text-slate-800">লিফট (Lift)</span>
+              <span className="text-xs sm:text-sm font-medium text-slate-800">{bi('লিফট (Lift)', 'Elevator / Lift')}</span>
             </label>
 
             <label className="flex items-center space-x-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer hover:bg-slate-100/80 transition-colors">
@@ -605,7 +628,7 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
                 onChange={(e) => setGenerator(e.target.checked)}
                 className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
               />
-              <span className="text-xs sm:text-sm font-medium text-slate-800">জেনারেটর ব্যাকআপ</span>
+              <span className="text-xs sm:text-sm font-medium text-slate-800">{bi('জেনারেটর ব্যাকআপ', 'Generator Backup')}</span>
             </label>
 
             <label className="flex items-center space-x-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer hover:bg-slate-100/80 transition-colors">
@@ -615,7 +638,7 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
                 onChange={(e) => setSecurityGuard(e.target.checked)}
                 className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
               />
-              <span className="text-xs sm:text-sm font-medium text-slate-800">সিকিউরিটি গার্ড</span>
+              <span className="text-xs sm:text-sm font-medium text-slate-800">{bi('সিকিউরিটি গার্ড', 'Security Guard')}</span>
             </label>
 
             <label className="flex items-center space-x-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer hover:bg-slate-100/80 transition-colors">
@@ -625,7 +648,7 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
                 onChange={(e) => setCctv(e.target.checked)}
                 className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
               />
-              <span className="text-xs sm:text-sm font-medium text-slate-800">সিসিটিভি ক্যামেরা</span>
+              <span className="text-xs sm:text-sm font-medium text-slate-800">{bi('সিসিটিভি ক্যামেরা', 'CCTV Surveillance')}</span>
             </label>
 
             <label className="flex items-center space-x-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/60 cursor-pointer hover:bg-slate-100/80 transition-colors">
@@ -635,7 +658,7 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
                 onChange={(e) => setWifi(e.target.checked)}
                 className="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500"
               />
-              <span className="text-xs sm:text-sm font-medium text-slate-800">ইন্টারনেট / ওয়াইফাই</span>
+              <span className="text-xs sm:text-sm font-medium text-slate-800">{bi('ইন্টারনেট / ওয়াইফাই', 'Internet / WiFi')}</span>
             </label>
           </div>
         </section>
@@ -644,37 +667,40 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
         <section className="space-y-5 pt-4 border-t border-slate-100">
           <div className="border-b border-slate-200 pb-3">
             <h2 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-              <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">৫</span>
-              <span>বাড়িওয়ালার যোগাযোগ ও অন্যান্য বিবরণ</span>
+              <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">{formatNumber(5)}</span>
+              <span>{bi('বাড়িওয়ালার যোগাযোগ ও অন্যান্য বিবরণ', 'Landlord Contact & Description')}</span>
             </h2>
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-slate-800 mb-1.5">বাসার বিস্তারিত বর্ণনা</label>
+            <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('বাসার বিস্তারিত বর্ণনা', 'Property Description')}</label>
             <textarea
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="বাসাটির আশপাশের সুবিধা, কিচেন, বাথরুম টাইলস, নিরাপত্তা ও শর্তাবলী ইত্যাদি সম্পর্কে বিস্তারিত লিখুন..."
+              placeholder={bi(
+                'বাসাটির আশপাশের সুবিধা, কিচেন, বাথরুম টাইলস, নিরাপত্তা ও শর্তাবলী ইত্যাদি সম্পর্কে বিস্তারিত লিখুন...',
+                'Describe nearby facilities, kitchen, bathroom tiles, security, and house rules...'
+              )}
               className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">বাড়িওয়ালার নাম *</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('বাড়িওয়ালার নাম *', 'Landlord Name *')}</label>
               <input
                 type="text"
                 value={landlordName}
                 onChange={(e) => setLandlordName(e.target.value)}
-                placeholder="যেমন: মুহাম্মদ রফিকুল ইসলাম"
+                placeholder={bi('যেমন: মুহাম্মদ রফিকুল ইসলাম', 'e.g. Md. Rafiqul Islam')}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm"
               />
               {errors.landlordName && <p className="text-rose-500 text-xs mt-1">{errors.landlordName}</p>}
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">মোবাইল নম্বর *</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('মোবাইল নম্বর *', 'Mobile Number *')}</label>
               <input
                 type="tel"
                 value={landlordPhone}
@@ -686,7 +712,7 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-semibold text-slate-800 mb-1.5">ইমেইল (Gmail) *</label>
+              <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('ইমেইল (Gmail) *', 'Email (Gmail) *')}</label>
               <input
                 type="email"
                 value={landlordEmail}
@@ -699,12 +725,12 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
           </div>
 
           <div>
-            <label className="block text-sm font-semibold text-slate-800 mb-1.5">যোগাযোগের উপযুক্ত সময়</label>
+            <label className="block text-sm font-semibold text-slate-800 mb-1.5">{bi('যোগাযোগের উপযুক্ত সময়', 'Best Time to Contact')}</label>
             <input
               type="text"
               value={contactTime}
               onChange={(e) => setContactTime(e.target.value)}
-              placeholder="যেমন: সকাল ৯টা থেকে রাত ৯টা"
+              placeholder={bi('যেমন: সকাল ৯টা থেকে রাত ৯টা', 'e.g. 9:00 AM to 9:00 PM')}
               className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-hidden text-sm"
             />
           </div>
@@ -721,10 +747,13 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
             <label htmlFor="input-is-featured" className="cursor-pointer">
               <span className="font-bold text-amber-950 flex items-center space-x-1.5 text-sm sm:text-base">
                 <Sparkles className="w-4 h-4 text-amber-600 fill-amber-600" />
-                <span>ফিচার্ড লিস্টিং হিসেবে মার্ক করুন (Mark as Featured)</span>
+                <span>{bi('ফিচার্ড লিস্টিং হিসেবে মার্ক করুন (Mark as Featured)', 'Mark as Featured Listing')}</span>
               </span>
               <p className="text-xs text-amber-800/90 mt-1">
-                লিস্টিংটিতে সোনালী 'ফিচার্ড' ব্যাজ প্রদর্শিত হবে এবং সার্চ ও ফিল্টারে অগ্রাধিকার পেয়ে বেশি মানুষের নজরে আসবে।
+                {bi(
+                  "লিস্টিংটিতে সোনালী 'ফিচার্ড' ব্যাজ প্রদর্শিত হবে এবং সার্চ ও ফিল্টারে অগ্রাধিকার পেয়ে বেশি মানুষের নজরে আসবে।",
+                  "Displays a golden 'Featured' badge and boosts priority in search and filter results."
+                )}
               </p>
             </label>
           </div>
@@ -735,18 +764,18 @@ export const PostListingForm: React.FC<PostListingFormProps> = ({
           <button
             type="button"
             onClick={onCancel}
-            className="w-full sm:w-auto px-6 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition-colors"
+            className="w-full sm:w-auto px-6 py-3 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition-colors cursor-pointer"
           >
-            বাতিল করুন
+            {bi('বাতিল করুন', 'Cancel')}
           </button>
 
           <button
             id="btn-submit-listing"
             type="submit"
-            className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center space-x-2"
+            className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center space-x-2 cursor-pointer"
           >
             <CheckCircle2 className="w-5 h-5" />
-            <span>বিজ্ঞাপনটি প্রকাশ করুন (Publish Listing)</span>
+            <span>{bi('বিজ্ঞাপনটি প্রকাশ করুন (Publish Listing)', 'Publish Listing')}</span>
           </button>
         </div>
 

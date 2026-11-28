@@ -30,6 +30,7 @@ import {
   ExternalLink,
   CreditCard,
 } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface AdminPanelViewProps {
   currentUser: User | null;
@@ -86,6 +87,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   onAddAdminRole,
   onRemoveAdminRole,
 }) => {
+  const { bi, formatNumber, formatCurrency, translateArea } = useLanguage();
   const [section, setSection] = useState<AdminSection>('overview');
   const [searchQuery, setSearchQuery] = useState('');
   const [listingFilter, setListingFilter] = useState<ListingFilter>('all');
@@ -337,12 +339,18 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
           <div className="space-y-2">
             <h1 className="text-xl font-bold text-slate-900">
-              এডমিন কন্ট্রোল প্যানেল
+              {bi('এডমিন কন্ট্রোল প্যানেল', 'Admin Control Panel')}
             </h1>
             <p className="text-sm text-slate-600 leading-relaxed max-w-md mx-auto">
               {currentUser
-                ? `আপনি বর্তমানে ${currentUser.email} দিয়ে লগইন আছেন, তবে এই একাউন্টে এডমিন অনুমতি নেই। এডমিন প্যানেল ব্যবহার করতে অনুমোদিত এডমিন গুগল একাউন্ট (${PRIMARY_ADMIN_EMAIL}) দিয়ে লগইন করুন।`
-                : 'বিজ্ঞাপন যাচাই, আবেদনপত্র পরিচালনা ও ব্যবহারকারী নিয়ন্ত্রণের জন্য অনুমোদিত এডমিন গুগল একাউন্ট দিয়ে সাইন ইন করুন।'}
+                ? bi(
+                    `আপনি বর্তমানে ${currentUser.email} দিয়ে লগইন আছেন, তবে এই একাউন্টে এডমিন অনুমতি নেই। এডমিন প্যানেল ব্যবহার করতে অনুমোদিত এডমিন গুগল একাউন্ট (${PRIMARY_ADMIN_EMAIL}) দিয়ে লগইন করুন।`,
+                    `You are signed in as ${currentUser.email}, which does not have admin privileges. Sign in with an authorized admin Google account (${PRIMARY_ADMIN_EMAIL}) to access the Admin Panel.`
+                  )
+                : bi(
+                    'বিজ্ঞাপন যাচাই, আবেদনপত্র পরিচালনা ও ব্যবহারকারী নিয়ন্ত্রণের জন্য অনুমোদিত এডমিন গুগল একাউন্ট দিয়ে সাইন ইন করুন।',
+                    'Sign in with an authorized admin Google account to verify listings, manage inquiries, and administer users.'
+                  )}
             </p>
           </div>
 
@@ -354,7 +362,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>এডমিন গুগল লগইন</span>
+              <span>{bi('এডমিন গুগল লগইন', 'Admin Google Sign In')}</span>
             </button>
             <button
               type="button"
@@ -362,7 +370,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               className="w-full sm:w-auto inline-flex items-center justify-center space-x-1.5 px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>হোমে ফিরে যান</span>
+              <span>{bi('হোমে ফিরে যান', 'Back to Home')}</span>
             </button>
           </div>
         </div>
@@ -371,10 +379,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   }
 
   const inquiryStatusLabel: Record<RentalInquiry['status'], string> = {
-    pending: 'অপেক্ষমান',
-    contacted: 'যোগাযোগ হয়েছে',
-    booked: 'বুকড সম্পন্ন',
-    rejected: 'বাতিল',
+    pending: bi('অপেক্ষমান', 'Pending'),
+    contacted: bi('যোগাযোগ হয়েছে', 'Contacted'),
+    booked: bi('বুকড সম্পন্ন', 'Booked'),
+    rejected: bi('বাতিল', 'Rejected'),
   };
 
   return (
@@ -383,13 +391,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span>প্ল্যাটফর্ম প্রশাসন</span>
+            <span>{bi('প্ল্যাটফর্ম প্রশাসন', 'Platform Administration')}</span>
             <span aria-hidden="true">/</span>
-            <span className="text-emerald-700 font-semibold">সক্রিয় এডমিন: {currentUser?.email}</span>
+            <span className="text-emerald-700 font-semibold">{bi('সক্রিয় এডমিন:', 'Active Admin:')} {currentUser?.email}</span>
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 flex items-center space-x-2">
             <ShieldCheck className="w-6 h-6 text-emerald-600 shrink-0" />
-            <span>এডমিন কন্ট্রোল প্যানেল</span>
+            <span>{bi('এডমিন কন্ট্রোল প্যানেল', 'Admin Control Panel')}</span>
           </h1>
         </div>
 
@@ -401,7 +409,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="বিজ্ঞাপন, এলাকা, নাম বা ফোন খুঁজুন..."
+              placeholder={bi('বিজ্ঞাপন, এলাকা, নাম বা ফোন খুঁজুন...', 'Search listings, areas, names, or phones...')}
               className="w-full sm:w-72 pl-9 pr-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-emerald-500 outline-hidden text-xs sm:text-sm"
             />
           </div>
@@ -412,7 +420,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             className="inline-flex items-center justify-center space-x-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Download className="w-4 h-4" />
-            <span>CSV রিপোর্ট ডাউনলোড</span>
+            <span>{bi('CSV রিপোর্ট ডাউনলোড', 'Download CSV Report')}</span>
           </button>
         </div>
       </div>
@@ -421,65 +429,65 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 mb-2">
-            <span>মোট বিজ্ঞাপন</span>
+            <span>{bi('মোট বিজ্ঞাপন', 'Total Listings')}</span>
             <Building2 className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-slate-900 font-mono tabular-nums">
-            {metrics.totalListings}
+            {formatNumber(metrics.totalListings)}
           </div>
           <div className="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
             <span className="text-emerald-700 font-semibold font-mono tabular-nums">
-              {metrics.verifiedListings} যাচাইকৃত
+              {formatNumber(metrics.verifiedListings)} {bi('যাচাইকৃত', 'verified')}
             </span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">{metrics.featuredListings} ফিচার্ড</span>
+            <span className="font-mono tabular-nums">{formatNumber(metrics.featuredListings)} {bi('ফিচার্ড', 'featured')}</span>
           </div>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 mb-2">
-            <span>ভাড়া আবেদনপত্র</span>
+            <span>{bi('ভাড়া আবেদনপত্র', 'Rental Inquiries')}</span>
             <Inbox className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-slate-900 font-mono tabular-nums">
-            {metrics.totalInquiries}
+            {formatNumber(metrics.totalInquiries)}
           </div>
           <div className="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
             <span className="text-amber-700 font-semibold font-mono tabular-nums">
-              {metrics.pendingInquiries} অপেক্ষমান
+              {formatNumber(metrics.pendingInquiries)} {bi('অপেক্ষমান', 'pending')}
             </span>
             <span aria-hidden="true">·</span>
-            <span className="text-emerald-700 font-mono tabular-nums">{metrics.bookedInquiries} বুকড</span>
+            <span className="text-emerald-700 font-mono tabular-nums">{formatNumber(metrics.bookedInquiries)} {bi('বুকড', 'booked')}</span>
           </div>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 mb-2">
-            <span>মোট প্রপার্টি ভিউ</span>
+            <span>{bi('মোট প্রপার্টি ভিউ', 'Total Property Views')}</span>
             <Eye className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-slate-900 font-mono tabular-nums">
-            {metrics.totalViews.toLocaleString('en-US')}
+            {formatNumber(metrics.totalViews)}
           </div>
           <div className="text-xs text-slate-500 mt-1.5 font-mono tabular-nums">
-            গড় ভাড়া: ৳{metrics.avgRent.toLocaleString('en-US')}/মাস
+            {bi('গড় ভাড়া:', 'Avg Rent:')} {formatCurrency(metrics.avgRent)}/{bi('মাস', 'mo')}
           </div>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500 mb-2">
-            <span>ব্যবহারকারী ও এডমিন</span>
+            <span>{bi('ব্যবহারকারী ও এডমিন', 'Users & Admins')}</span>
             <Users className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl sm:text-3xl font-bold text-slate-900 font-mono tabular-nums">
-            {metrics.totalUsers}
+            {formatNumber(metrics.totalUsers)}
           </div>
           <div className="text-xs text-slate-500 mt-1.5 flex items-center gap-1.5">
             <span className="text-emerald-700 font-semibold font-mono tabular-nums">
-              {metrics.totalAdmins} জন এডমিন
+              {formatNumber(metrics.totalAdmins)} {bi('জন এডমিন', 'admins')}
             </span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">{metrics.availableListings} বাসা উপলব্ধ</span>
+            <span className="font-mono tabular-nums">{formatNumber(metrics.availableListings)} {bi('বাসা উপলব্ধ', 'available')}</span>
           </div>
         </div>
       </div>
@@ -496,7 +504,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          ওভারভিউ ও এলাকা সারসংক্ষেপ
+          {bi('ওভারভিউ ও এলাকা সারসংক্ষেপ', 'Overview & Area Summary')}
         </button>
         <button
           type="button"
@@ -508,7 +516,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          বিজ্ঞাপন ম্যানেজমেন্ট ({listings.length})
+          {bi('বিজ্ঞাপন ম্যানেজমেন্ট', 'Listings')} ({formatNumber(listings.length)})
         </button>
         <button
           type="button"
@@ -520,7 +528,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          আবেদনপত্র ({inquiries.length})
+          {bi('আবেদনপত্র', 'Inquiries')} ({formatNumber(inquiries.length)})
         </button>
         <button
           type="button"
@@ -532,7 +540,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          পেমেন্টসমূহ ({payments.length})
+          {bi('পেমেন্টসমূহ', 'Payments')} ({formatNumber(payments.length)})
         </button>
         <button
           type="button"
@@ -544,7 +552,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          ব্যবহারকারী ও এডমিন ({usersDirectory.length})
+          {bi('ব্যবহারকারী ও এডমিন', 'Users & Admins')} ({formatNumber(usersDirectory.length)})
         </button>
       </div>
 
@@ -556,10 +564,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                  এলাকাভিত্তিক বিজ্ঞাপন ও ভাড়ার পরিসংখ্যান
+                  {bi('এলাকাভিত্তিক বিজ্ঞাপন ও ভাড়ার পরিসংখ্যান', 'Area-wise Listings & Rent Statistics')}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  জনপ্রিয় এলাকাসমূহের বর্তমান প্রপার্টি ঘনত্ব ও গড় ভাড়া
+                  {bi('জনপ্রিয় এলাকাসমূহের বর্তমান প্রপার্টি ঘনত্ব ও গড় ভাড়া', 'Current property density and average rent across popular areas')}
                 </p>
               </div>
               <button
@@ -567,41 +575,41 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 onClick={() => setSection('listings')}
                 className="text-xs font-semibold text-emerald-700 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
               >
-                সব বিজ্ঞাপন দেখুন
+                {bi('সব বিজ্ঞাপন দেখুন', 'View All Listings')}
               </button>
             </div>
 
             {areaBreakdown.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-500">
-                কোনো বিজ্ঞাপনের তথ্য পাওয়া যায়নি।
+                {bi('কোনো বিজ্ঞাপনের তথ্য পাওয়া যায়নি।', 'No listing data available.')}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-100 text-[11px] font-semibold text-slate-500 bg-slate-50/60">
-                      <th className="py-3 px-5">এলাকা</th>
-                      <th className="py-3 px-4 text-right">বিজ্ঞাপন</th>
-                      <th className="py-3 px-4 text-right">যাচাইকৃত</th>
-                      <th className="py-3 px-4 text-right">গড় ভাড়া</th>
-                      <th className="py-3 px-5 text-right">ভিউ / আবেদন</th>
+                      <th className="py-3 px-5">{bi('এলাকা', 'Area')}</th>
+                      <th className="py-3 px-4 text-right">{bi('বিজ্ঞাপন', 'Listings')}</th>
+                      <th className="py-3 px-4 text-right">{bi('যাচাইকৃত', 'Verified')}</th>
+                      <th className="py-3 px-4 text-right">{bi('গড় ভাড়া', 'Avg Rent')}</th>
+                      <th className="py-3 px-5 text-right">{bi('ভিউ / আবেদন', 'Views / Inquiries')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
                     {areaBreakdown.map((row) => (
                       <tr key={row.area} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="py-3 px-5 font-semibold text-slate-900">{row.area}</td>
+                        <td className="py-3 px-5 font-semibold text-slate-900">{translateArea(row.area)}</td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700">
-                          {row.count}
+                          {formatNumber(row.count)}
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums text-emerald-700 font-semibold">
-                          {row.verifiedCount}
+                          {formatNumber(row.verifiedCount)}
                         </td>
                         <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-800 font-semibold">
-                          ৳{Math.round(row.rentSum / row.count).toLocaleString('en-US')}
+                          {formatCurrency(Math.round(row.rentSum / row.count))}
                         </td>
                         <td className="py-3 px-5 text-right font-mono tabular-nums text-slate-500">
-                          {row.views} / {row.inquiriesCount}
+                          {formatNumber(row.views)} / {formatNumber(row.inquiriesCount)}
                         </td>
                       </tr>
                     ))}
@@ -616,10 +624,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                  দ্রুত মডারেশন ও পেন্ডিং তালিকা
+                  {bi('দ্রুত মডারেশন ও পেন্ডিং তালিকা', 'Quick Moderation & Pending Queue')}
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  যাচাইয়ের অপেক্ষায় থাকা বিজ্ঞাপন ও সর্বশেষ আবেদন
+                  {bi('যাচাইয়ের অপেক্ষায় থাকা বিজ্ঞাপন ও সর্বশেষ আবেদন', 'Listings awaiting verification and latest inquiries')}
                 </p>
               </div>
               <SlidersHorizontal className="w-4 h-4 text-slate-400" />
@@ -629,7 +637,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               {unverifiedListings.length > 0 ? (
                 <div className="space-y-2.5">
                   <div className="text-xs font-semibold text-amber-700">
-                    যাচাইয়ের অপেক্ষায় ({unverifiedListings.length} টি বিজ্ঞাপন)
+                    {bi('যাচাইয়ের অপেক্ষায়', 'Awaiting Verification')} ({formatNumber(unverifiedListings.length)} {bi('টি বিজ্ঞাপন', 'listings')})
                   </div>
                   {unverifiedListings.slice(0, 4).map((item) => (
                     <div
@@ -639,7 +647,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-slate-900 truncate">{item.title}</p>
                         <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                          {item.area} · ৳{item.rentAmount.toLocaleString('en-US')} · {item.landlordName}
+                          {translateArea(item.area)} · {formatCurrency(item.rentAmount)} · {item.landlordName}
                         </p>
                       </div>
                       <button
@@ -647,7 +655,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         onClick={() => onModerateListing(item.id, { verified: true })}
                         className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        অনুমোদন করুন
+                        {bi('অনুমোদন করুন', 'Approve')}
                       </button>
                     </div>
                   ))}
@@ -655,26 +663,26 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               ) : (
                 <div className="py-5 px-4 bg-emerald-50/60 border border-emerald-100 rounded-xl text-xs text-emerald-800 flex items-center space-x-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>সকল প্রকাশিত বিজ্ঞাপন ইতিমধ্যে যাচাইকৃত রয়েছে।</span>
+                  <span>{bi('সকল প্রকাশিত বিজ্ঞাপন ইতিমধ্যে যাচাইকৃত রয়েছে।', 'All published listings are already verified.')}</span>
                 </div>
               )}
 
               <div className="pt-2 border-t border-slate-100 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-700">
-                    সাম্প্রতিক আবেদন ({inquiries.slice(0, 3).length})
+                    {bi('সাম্প্রতিক আবেদন', 'Recent Inquiries')} ({formatNumber(inquiries.slice(0, 3).length)})
                   </span>
                   <button
                     type="button"
                     onClick={() => setSection('inquiries')}
                     className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
                   >
-                    সব দেখুন
+                    {bi('সব দেখুন', 'View All')}
                   </button>
                 </div>
 
                 {inquiries.length === 0 ? (
-                  <p className="text-xs text-slate-500 py-3">এখনো কোনো আবেদন জমা হয়নি।</p>
+                  <p className="text-xs text-slate-500 py-3">{bi('এখনো কোনো আবেদন জমা হয়নি।', 'No inquiries submitted yet.')}</p>
                 ) : (
                   inquiries.slice(0, 3).map((inq) => (
                     <div
@@ -694,7 +702,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         onClick={() => onOpenChat(inq)}
                         className="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        চ্যাট
+                        {bi('চ্যাট', 'Chat')}
                       </button>
                     </div>
                   ))
@@ -712,11 +720,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto">
               {(
                 [
-                  { id: 'all', label: 'সব বিজ্ঞাপন' },
-                  { id: 'verified', label: 'যাচাইকৃত' },
-                  { id: 'unverified', label: 'অযাচাইকৃত' },
-                  { id: 'featured', label: 'ফিচার্ড' },
-                  { id: 'unavailable', label: 'ভাড়া সম্পন্ন' },
+                  { id: 'all', label: bi('সব বিজ্ঞাপন', 'All Listings') },
+                  { id: 'verified', label: bi('যাচাইকৃত', 'Verified') },
+                  { id: 'unverified', label: bi('অযাচাইকৃত', 'Unverified') },
+                  { id: 'featured', label: bi('ফিচার্ড', 'Featured') },
+                  { id: 'unavailable', label: bi('ভাড়া সম্পন্ন', 'Rented Out') },
                 ] as { id: ListingFilter; label: string }[]
               ).map((tab) => (
                 <button
@@ -734,27 +742,27 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               ))}
             </div>
             <span className="text-xs text-slate-500 font-mono tabular-nums">
-              প্রদর্শিত: {filteredListings.length} / {listings.length}
+              {bi('প্রদর্শিত:', 'Showing:')} {formatNumber(filteredListings.length)} / {formatNumber(listings.length)}
             </span>
           </div>
 
           {filteredListings.length === 0 ? (
             <div className="p-10 text-center space-y-2">
               <Building2 className="w-10 h-10 text-slate-300 mx-auto" />
-              <p className="text-sm font-semibold text-slate-800">কোনো বিজ্ঞাপন পাওয়া যায়নি</p>
-              <p className="text-xs text-slate-500">ফিল্টার বা সার্চ পরিবর্তন করে আবার চেষ্টা করুন।</p>
+              <p className="text-sm font-semibold text-slate-800">{bi('কোনো বিজ্ঞাপন পাওয়া যায়নি', 'No listings found')}</p>
+              <p className="text-xs text-slate-500">{bi('ফিল্টার বা সার্চ পরিবর্তন করে আবার চেষ্টা করুন।', 'Try adjusting your filter or search query.')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 text-[11px] font-semibold text-slate-500 bg-slate-50/70">
-                    <th className="py-3 px-5">প্রপার্টি ও এলাকা</th>
-                    <th className="py-3 px-4">বাড়িওয়ালা</th>
-                    <th className="py-3 px-4 text-right">ভাড়া / মাস</th>
-                    <th className="py-3 px-4 text-right">ভিউ</th>
-                    <th className="py-3 px-4">মডারেশন কন্ট্রোল</th>
-                    <th className="py-3 px-5 text-right">অ্যাকশন</th>
+                    <th className="py-3 px-5">{bi('প্রপার্টি ও এলাকা', 'Property & Area')}</th>
+                    <th className="py-3 px-4">{bi('বাড়িওয়ালা', 'Landlord')}</th>
+                    <th className="py-3 px-4 text-right">{bi('ভাড়া / মাস', 'Rent / Mo')}</th>
+                    <th className="py-3 px-4 text-right">{bi('ভিউ', 'Views')}</th>
+                    <th className="py-3 px-4">{bi('মডারেশন কন্ট্রোল', 'Moderation Controls')}</th>
+                    <th className="py-3 px-5 text-right">{bi('অ্যাকশন', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -771,7 +779,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                           <div className="min-w-0">
                             <p className="font-bold text-slate-900 truncate">{item.title}</p>
                             <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                              {item.area} · {item.bedrooms} বেড · {item.sizeSqFt} ব.ফু.
+                              {translateArea(item.area)} · {formatNumber(item.bedrooms)} {bi('বেড', 'Bed')} · {formatNumber(item.sizeSqFt)} {bi('ব.ফু.', 'sqft')}
                             </p>
                           </div>
                         </div>
@@ -783,10 +791,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
-                        ৳{item.rentAmount.toLocaleString('en-US')}
+                        {formatCurrency(item.rentAmount)}
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap">
-                        {item.viewCount || 0}
+                        {formatNumber(item.viewCount || 0)}
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="flex items-center flex-wrap gap-1.5">
@@ -806,7 +814,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                             ) : (
                               <XCircle className="w-3.5 h-3.5 text-slate-400" />
                             )}
-                            <span>{item.verified ? 'যাচাইকৃত' : 'ভেরিফাই'}</span>
+                            <span>{item.verified ? bi('যাচাইকৃত', 'Verified') : bi('ভেরিফাই', 'Verify')}</span>
                           </button>
 
                           <button
@@ -825,7 +833,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                 item.isFeatured ? 'text-amber-600' : 'text-slate-400'
                               }`}
                             />
-                            <span>{item.isFeatured ? 'ফিচার্ড' : 'সাধারণ'}</span>
+                            <span>{item.isFeatured ? bi('ফিচার্ড', 'Featured') : bi('সাধারণ', 'Standard')}</span>
                           </button>
 
                           <button
@@ -839,7 +847,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                 : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
                             }`}
                           >
-                            {item.isAvailable ? 'উপলব্ধ' : 'ভাড়া সম্পন্ন'}
+                            {item.isAvailable ? bi('উপলব্ধ', 'Available') : bi('ভাড়া সম্পন্ন', 'Rented Out')}
                           </button>
                         </div>
                       </td>
@@ -849,7 +857,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                             type="button"
                             onClick={() => onSelectListing(item)}
                             className="p-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
-                            title="বিস্তারিত প্রিভিউ"
+                            title={bi('বিস্তারিত প্রিভিউ', 'Preview listing')}
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </button>
@@ -864,14 +872,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                 }}
                                 className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
                               >
-                                নিশ্চিত মুছুন
+                                {bi('নিশ্চিত মুছুন', 'Confirm Delete')}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteListingId(null)}
                                 className="px-2 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold cursor-pointer"
                               >
-                                বাতিল
+                                {bi('বাতিল', 'Cancel')}
                               </button>
                             </div>
                           ) : (
@@ -879,7 +887,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                               type="button"
                               onClick={() => setConfirmDeleteListingId(item.id)}
                               className="p-2 rounded-lg border border-rose-100 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                              title="বিজ্ঞাপন মুছুন"
+                              title={bi('বিজ্ঞাপন মুছুন', 'Delete listing')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -902,11 +910,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto">
               {(
                 [
-                  { id: 'all', label: 'সব আবেদন' },
-                  { id: 'pending', label: 'অপেক্ষমান' },
-                  { id: 'contacted', label: 'যোগাযোগ হয়েছে' },
-                  { id: 'booked', label: 'বুকড সম্পন্ন' },
-                  { id: 'rejected', label: 'বাতিল' },
+                  { id: 'all', label: bi('সব আবেদন', 'All Inquiries') },
+                  { id: 'pending', label: bi('অপেক্ষমান', 'Pending') },
+                  { id: 'contacted', label: bi('যোগাযোগ হয়েছে', 'Contacted') },
+                  { id: 'booked', label: bi('বুকড সম্পন্ন', 'Booked') },
+                  { id: 'rejected', label: bi('বাতিল', 'Rejected') },
                 ] as { id: InquiryFilter; label: string }[]
               ).map((tab) => (
                 <button
@@ -924,26 +932,26 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               ))}
             </div>
             <span className="text-xs text-slate-500 font-mono tabular-nums">
-              প্রদর্শিত: {filteredInquiries.length} / {inquiries.length}
+              {bi('প্রদর্শিত:', 'Showing:')} {formatNumber(filteredInquiries.length)} / {formatNumber(inquiries.length)}
             </span>
           </div>
 
           {filteredInquiries.length === 0 ? (
             <div className="p-10 text-center space-y-2">
               <Inbox className="w-10 h-10 text-slate-300 mx-auto" />
-              <p className="text-sm font-semibold text-slate-800">কোনো আবেদনপত্র পাওয়া যায়নি</p>
-              <p className="text-xs text-slate-500">ফিল্টার পরিবর্তন করে দেখুন।</p>
+              <p className="text-sm font-semibold text-slate-800">{bi('কোনো আবেদনপত্র পাওয়া যায়নি', 'No inquiries found')}</p>
+              <p className="text-xs text-slate-500">{bi('ফিল্টার পরিবর্তন করে দেখুন।', 'Try changing the status filter.')}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 text-[11px] font-semibold text-slate-500 bg-slate-50/70">
-                    <th className="py-3 px-5">আবেদনকারী</th>
-                    <th className="py-3 px-4">বাসা ও বার্তা</th>
-                    <th className="py-3 px-4">উঠার সময়</th>
-                    <th className="py-3 px-4">স্ট্যাটাস</th>
-                    <th className="py-3 px-5 text-right">অ্যাকশন</th>
+                    <th className="py-3 px-5">{bi('আবেদনকারী', 'Applicant')}</th>
+                    <th className="py-3 px-4">{bi('বাসা ও বার্তা', 'Property & Message')}</th>
+                    <th className="py-3 px-4">{bi('উঠার সময়', 'Move-in')}</th>
+                    <th className="py-3 px-4">{bi('স্ট্যাটাস', 'Status')}</th>
+                    <th className="py-3 px-5 text-right">{bi('অ্যাকশন', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -973,10 +981,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                           }
                           className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 outline-hidden cursor-pointer"
                         >
-                          <option value="pending">অপেক্ষমান</option>
-                          <option value="contacted">যোগাযোগ হয়েছে</option>
-                          <option value="booked">বুকড সম্পন্ন</option>
-                          <option value="rejected">বাতিল</option>
+                          <option value="pending">{bi('অপেক্ষমান', 'Pending')}</option>
+                          <option value="contacted">{bi('যোগাযোগ হয়েছে', 'Contacted')}</option>
+                          <option value="booked">{bi('বুকড সম্পন্ন', 'Booked')}</option>
+                          <option value="rejected">{bi('বাতিল', 'Rejected')}</option>
                         </select>
                       </td>
                       <td className="py-3.5 px-5 text-right whitespace-nowrap">
@@ -987,7 +995,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                             className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-semibold cursor-pointer"
                           >
                             <MessageSquare className="w-3.5 h-3.5" />
-                            <span>চ্যাট</span>
+                            <span>{bi('চ্যাট', 'Chat')}</span>
                           </button>
 
                           {confirmDeleteInquiryId === inq.id ? (
@@ -1000,14 +1008,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                 }}
                                 className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
                               >
-                                মুছুন
+                                {bi('মুছুন', 'Delete')}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteInquiryId(null)}
                                 className="px-2 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-semibold cursor-pointer"
                               >
-                                বাতিল
+                                {bi('বাতিল', 'Cancel')}
                               </button>
                             </div>
                           ) : (
@@ -1015,7 +1023,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                               type="button"
                               onClick={() => setConfirmDeleteInquiryId(inq.id)}
                               className="p-2 rounded-lg border border-rose-100 text-rose-600 hover:bg-rose-50 cursor-pointer"
-                              title="আবেদন মুছুন"
+                              title={bi('আবেদন মুছুন', 'Delete inquiry')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -1038,10 +1046,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-xl overflow-x-auto">
               {(
                 [
-                  { id: 'all', label: 'সব পেমেন্ট' },
-                  { id: 'pending', label: 'যাচাই অপেক্ষমান' },
-                  { id: 'verified', label: 'যাচাইকৃত' },
-                  { id: 'rejected', label: 'বাতিল' },
+                  { id: 'all', label: bi('সব পেমেন্ট', 'All Payments') },
+                  { id: 'pending', label: bi('যাচাই অপেক্ষমান', 'Pending') },
+                  { id: 'verified', label: bi('যাচাইকৃত', 'Verified') },
+                  { id: 'rejected', label: bi('বাতিল', 'Rejected') },
                 ] as { id: PaymentFilter; label: string }[]
               ).map((tab) => (
                 <button
@@ -1061,10 +1069,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
             <div className="flex items-center gap-3 text-xs font-mono tabular-nums">
               <span className="text-amber-700 font-semibold">
-                পেন্ডিং: {paymentSummary.pendingCount} টি
+                {bi('পেন্ডিং:', 'Pending:')} {formatNumber(paymentSummary.pendingCount)} {bi('টি', '')}
               </span>
               <span className="text-emerald-700 font-bold">
-                যাচাইকৃত মোট: ৳{paymentSummary.verifiedTotal.toLocaleString('en-US')}
+                {bi('যাচাইকৃত মোট:', 'Verified Total:')} {formatCurrency(paymentSummary.verifiedTotal)}
               </span>
             </div>
           </div>
@@ -1072,9 +1080,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           {filteredPayments.length === 0 ? (
             <div className="p-10 text-center space-y-2">
               <CreditCard className="w-10 h-10 text-slate-300 mx-auto" />
-              <p className="text-sm font-semibold text-slate-800">কোনো পেমেন্ট রেকর্ড পাওয়া যায়নি</p>
+              <p className="text-sm font-semibold text-slate-800">{bi('কোনো পেমেন্ট রেকর্ড পাওয়া যায়নি', 'No payment records found')}</p>
               <p className="text-xs text-slate-500">
-                ভাড়াটিয়ারা bKash, Nagad বা কার্ডের মাধ্যমে বুকিং পেমেন্ট জমা দিলে এখানে দেখাবে।
+                {bi('ভাড়াটিয়ারা bKash, Nagad বা কার্ডের মাধ্যমে বুকিং পেমেন্ট জমা দিলে এখানে দেখাবে।', 'Payments submitted via bKash, Nagad, or Card will appear here.')}
               </p>
             </div>
           ) : (
@@ -1082,11 +1090,11 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 text-[11px] font-semibold text-slate-500 bg-slate-50/70">
-                    <th className="py-3 px-5">প্রদানকারী ও বাসা</th>
-                    <th className="py-3 px-4">মাধ্যম ও TrxID</th>
-                    <th className="py-3 px-4 text-right">পরিমাণ</th>
-                    <th className="py-3 px-4">স্ট্যাটাস</th>
-                    <th className="py-3 px-5 text-right">ভেরিফিকেশন</th>
+                    <th className="py-3 px-5">{bi('প্রদানকারী ও বাসা', 'Payer & Property')}</th>
+                    <th className="py-3 px-4">{bi('মাধ্যম ও TrxID', 'Method & TrxID')}</th>
+                    <th className="py-3 px-4 text-right">{bi('পরিমাণ', 'Amount')}</th>
+                    <th className="py-3 px-4">{bi('স্ট্যাটাস', 'Status')}</th>
+                    <th className="py-3 px-5 text-right">{bi('ভেরিফিকেশন', 'Verification')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -1103,14 +1111,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="font-bold text-slate-800">
-                          {pay.method} ({pay.paymentType === 'advance_booking' ? 'অগ্রিম বুকিং' : 'মাসিক ভাড়া'})
+                          {pay.method} ({pay.paymentType === 'advance_booking' ? bi('অগ্রিম বুকিং', 'Advance Booking') : bi('মাসিক ভাড়া', 'Monthly Rent')})
                         </div>
                         <div className="text-[11px] font-mono text-slate-600 mt-0.5">
                           TrxID: <span className="font-bold text-slate-900">{pay.trxId}</span>
                         </div>
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono tabular-nums font-bold text-slate-900 whitespace-nowrap">
-                        ৳{pay.amount.toLocaleString('en-US')}
+                        {formatCurrency(pay.amount)}
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
@@ -1123,10 +1131,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                           }`}
                         >
                           {pay.status === 'verified'
-                            ? 'যাচাইকৃত'
+                            ? bi('যাচাইকৃত', 'Verified')
                             : pay.status === 'rejected'
-                              ? 'বাতিল'
-                              : 'অপেক্ষমান'}
+                              ? bi('বাতিল', 'Rejected')
+                              : bi('অপেক্ষমান', 'Pending')}
                         </span>
                       </td>
                       <td className="py-3.5 px-5 text-right whitespace-nowrap">
@@ -1139,7 +1147,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                 className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                <span>যাচাই করুন</span>
+                                <span>{bi('যাচাই করুন', 'Verify')}</span>
                               </button>
                             )}
                             {pay.status !== 'rejected' && (
@@ -1149,7 +1157,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                                 className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-[11px] font-semibold cursor-pointer"
                               >
                                 <XCircle className="w-3.5 h-3.5" />
-                                <span>বাতিল</span>
+                                <span>{bi('বাতিল', 'Reject')}</span>
                               </button>
                             )}
                           </div>
@@ -1172,10 +1180,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <div>
                 <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                  নিবন্ধিত ব্যবহারকারী ({filteredUsers.length})
+                  {bi('নিবন্ধিত ব্যবহারকারী', 'Registered Users')} ({formatNumber(filteredUsers.length)})
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  গুগল লগইন করা বাড়িওয়ালা ও ভাড়াটিয়াদের প্রোফাইল তালিকা
+                  {bi('গুগল লগইন করা বাড়িওয়ালা ও ভাড়াটিয়াদের প্রোফাইল তালিকা', 'Profile directory of signed-in landlords and tenants')}
                 </p>
               </div>
             </div>
@@ -1184,10 +1192,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               <div className="p-10 text-center space-y-2">
                 <Users className="w-10 h-10 text-slate-300 mx-auto" />
                 <p className="text-sm font-semibold text-slate-800">
-                  কোনো ব্যবহারকারী প্রোফাইল পাওয়া যায়নি
+                  {bi('কোনো ব্যবহারকারী প্রোফাইল পাওয়া যায়নি', 'No user profiles found')}
                 </p>
                 <p className="text-xs text-slate-500">
-                  ব্যবহারকারীরা গুগল দিয়ে সাইন ইন করলে তাদের প্রোফাইল এখানে স্বয়ংক্রিয়ভাবে যুক্ত হবে।
+                  {bi('ব্যবহারকারীরা গুগল দিয়ে সাইন ইন করলে তাদের প্রোফাইল এখানে স্বয়ংক্রিয়ভাবে যুক্ত হবে।', 'Profiles appear automatically here when users sign in with Google.')}
                 </p>
               </div>
             ) : (
@@ -1197,10 +1205,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   const hasDelegatedAdmin = delegatedAdmins.some((a) => a.uid === u.uid);
                   const roleLabel =
                     u.role === 'landlord'
-                      ? 'বাড়িওয়ালা'
+                      ? bi('বাড়িওয়ালা', 'Landlord')
                       : u.role === 'tenant'
-                        ? 'ভাড়াটিয়া'
-                        : 'উভয়';
+                        ? bi('ভাড়াটিয়া', 'Tenant')
+                        : bi('উভয়', 'Both');
 
                   return (
                     <div
@@ -1214,7 +1222,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                           </span>
                           {(isPrimary || hasDelegatedAdmin) && (
                             <span className="text-[11px] font-bold text-emerald-700">
-                              · এডমিন
+                              · {bi('এডমিন', 'Admin')}
                             </span>
                           )}
                         </div>
@@ -1230,7 +1238,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       <div className="shrink-0">
                         {isPrimary ? (
                           <span className="text-xs font-semibold text-slate-500">
-                            মূল এডমিন (সুরক্ষিত)
+                            {bi('মূল এডমিন (সুরক্ষিত)', 'Primary Admin (Protected)')}
                           </span>
                         ) : hasDelegatedAdmin ? (
                           <button
@@ -1239,7 +1247,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                             className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold cursor-pointer"
                           >
                             <UserMinus className="w-3.5 h-3.5" />
-                            <span>এডমিন সরান</span>
+                            <span>{bi('এডমিন সরান', 'Remove Admin')}</span>
                           </button>
                         ) : (
                           <button
@@ -1256,7 +1264,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                             className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 text-xs font-semibold cursor-pointer"
                           >
                             <UserPlus className="w-3.5 h-3.5" />
-                            <span>এডমিন করুন</span>
+                            <span>{bi('এডমিন করুন', 'Make Admin')}</span>
                           </button>
                         )}
                       </div>
@@ -1272,10 +1280,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  অনুমোদিত এডমিন তালিকা
+                  {bi('অনুমোদিত এডমিন তালিকা', 'Authorized Admin List')}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  মডারেশন ও ব্যবহারকারী নিয়ন্ত্রণের পূর্ণ অধিকারপ্রাপ্ত একাউন্টসমূহ
+                  {bi('মডারেশন ও ব্যবহারকারী নিয়ন্ত্রণের পূর্ণ অধিকারপ্রাপ্ত একাউন্টসমূহ', 'Accounts with full moderation and user management access')}
                 </p>
               </div>
 
@@ -1286,7 +1294,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       {PRIMARY_ADMIN_EMAIL}
                     </p>
                     <p className="text-[11px] text-emerald-700 font-semibold">
-                      মূল প্ল্যাটফর্ম এডমিন
+                      {bi('মূল প্ল্যাটফর্ম এডমিন', 'Primary Platform Admin')}
                     </p>
                   </div>
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
@@ -1312,7 +1320,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         onClick={() => onRemoveAdminRole(admin.uid)}
                         className="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold shrink-0 cursor-pointer"
                       >
-                        সরান
+                        {bi('সরান', 'Remove')}
                       </button>
                     </div>
                   ))}
@@ -1325,10 +1333,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             >
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  নতুন এডমিন যুক্ত করুন
+                  {bi('নতুন এডমিন যুক্ত করুন', 'Add New Admin')}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  ব্যবহারকারীর Firebase UID ও ইমেইল দিয়ে সরাসরি এডমিন অ্যাক্সেস দিন
+                  {bi('ব্যবহারকারীর Firebase UID ও ইমেইল দিয়ে সরাসরি এডমিন অ্যাক্সেস দিন', 'Grant admin access directly using Firebase UID and email')}
                 </p>
               </div>
 
@@ -1341,14 +1349,14 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   required
                   value={newAdminUid}
                   onChange={(e) => setNewAdminUid(e.target.value)}
-                  placeholder="যেমন: abc123XYZ..."
+                  placeholder={bi('যেমন: abc123XYZ...', 'e.g. abc123XYZ...')}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono outline-hidden focus:border-emerald-500"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  গুগল ইমেইল *
+                  {bi('গুগল ইমেইল *', 'Google Email *')}
                 </label>
                 <input
                   type="email"
@@ -1362,13 +1370,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  নাম (ঐচ্ছিক)
+                  {bi('নাম (ঐচ্ছিক)', 'Name (Optional)')}
                 </label>
                 <input
                   type="text"
                   value={newAdminName}
                   onChange={(e) => setNewAdminName(e.target.value)}
-                  placeholder="এডমিনের নাম"
+                  placeholder={bi('এডমিনের নাম', 'Admin name')}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs outline-hidden focus:border-emerald-500"
                 />
               </div>
@@ -1378,7 +1386,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 disabled={adminActionBusy}
                 className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold transition-colors cursor-pointer"
               >
-                {adminActionBusy ? 'সংরক্ষণ হচ্ছে...' : 'এডমিন অ্যাক্সেস প্রদান করুন'}
+                {adminActionBusy ? bi('সংরক্ষণ হচ্ছে...', 'Saving...') : bi('এডমিন অ্যাক্সেস প্রদান করুন', 'Grant Admin Access')}
               </button>
             </form>
           </div>

@@ -3,7 +3,8 @@ import { HouseRentalListing, RentalInquiry } from '../types';
 import { User } from 'firebase/auth';
 import { sendRentalInquiryViaGmail } from '../services/gmail';
 import { googleWorkspaceSignIn, getAccessToken } from '../services/auth';
-import { X, Send, Mail, Phone, Calendar, User as UserIcon, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, Send, Mail, Phone, User as UserIcon, CheckCircle2, AlertCircle } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface InquiryModalProps {
   listing: HouseRentalListing | null;
@@ -20,15 +21,19 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
   onClose,
   onSubmitSuccess
 }) => {
+  const { bi, formatCurrency } = useLanguage();
   const [tenantName, setTenantName] = useState(currentUser?.displayName || '');
   const [tenantPhone, setTenantPhone] = useState(userPhone || '');
   const [tenantEmail, setTenantEmail] = useState(currentUser?.email || '');
   const [familyMembers, setFamilyMembers] = useState<number | ''>(3);
-  const [profession, setProfession] = useState('চাকরিজীবী');
-  const [proposedMoveInDate, setProposedMoveInDate] = useState('১লা নভেম্বর ২০২৪');
+  const [profession, setProfession] = useState(() => bi('চাকরিজীবী', 'Service Holder'));
+  const [proposedMoveInDate, setProposedMoveInDate] = useState(() => bi('আগামী মাসের ১ তারিখ', '1st of Next Month'));
   const [message, setMessage] = useState(
     listing
-      ? `আসসালামু আলাইকুম, আমি আপনার "${listing.title}" বাসাটি ভাড়া নিতে আগ্রহী। অনুগ্রহ করে বাসাটি সরেজমিনে দেখার সময় জানাবেন।`
+      ? bi(
+          `আসসালামু আলাইকুম, আমি আপনার "${listing.title}" বাসাটি ভাড়া নিতে আগ্রহী। অনুগ্রহ করে বাসাটি সরেজমিনে দেখার সময় জানাবেন।`,
+          `Hello, I am interested in renting "${listing.title}". Please let me know a suitable time to visit the property.`
+        )
       : ''
   );
 
@@ -38,9 +43,14 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
 
   React.useEffect(() => {
     if (listing) {
-      setMessage(`আসসালামু আলাইকুম, আমি আপনার "${listing.title}" বাসাটি ভাড়া নিতে আগ্রহী। অনুগ্রহ করে বাসাটি সরেজমিনে দেখার সময় জানাবেন।`);
+      setMessage(
+        bi(
+          `আসসালামু আলাইকুম, আমি আপনার "${listing.title}" বাসাটি ভাড়া নিতে আগ্রহী। অনুগ্রহ করে বাসাটি সরেজমিনে দেখার সময় জানাবেন।`,
+          `Hello, I am interested in renting "${listing.title}". Please let me know a suitable time to visit the property.`
+        )
+      );
     }
-  }, [listing?.id]);
+  }, [listing?.id, bi]);
 
   React.useEffect(() => {
     if (currentUser) {
@@ -59,15 +69,15 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
     setErrorMsg('');
 
     if (!tenantName.trim()) {
-      setErrorMsg('আপনার নাম আবশ্যক।');
+      setErrorMsg(bi('আপনার নাম আবশ্যক।', 'Your name is required.'));
       return;
     }
     if (!tenantPhone.trim()) {
-      setErrorMsg('আপনার মোবাইল নম্বর আবশ্যক।');
+      setErrorMsg(bi('আপনার মোবাইল নম্বর আবশ্যক।', 'Your phone number is required.'));
       return;
     }
     if (!tenantEmail.trim()) {
-      setErrorMsg('আপনার ইমেইল আবশ্যক।');
+      setErrorMsg(bi('আপনার ইমেইল আবশ্যক।', 'Your email is required.'));
       return;
     }
 
@@ -75,11 +85,9 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
 
     let sentViaGmail = false;
 
-    // If user selected Gmail and is logged in with token
     if (sendGmail) {
       let token = getAccessToken();
       if (!token && !currentUser) {
-        // Prompt login if needed
         try {
           const authRes = await googleWorkspaceSignIn();
           token = authRes?.accessToken || null;
@@ -143,12 +151,16 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
         {/* Header */}
         <div className="bg-gradient-to-r from-emerald-600 to-teal-700 px-6 py-4 text-white flex items-center justify-between">
           <div>
-            <span className="text-xs uppercase tracking-wider text-emerald-200 font-semibold">ভাড়া নেওয়ার আবেদনপত্র</span>
-            <h2 className="text-lg font-bold text-white mt-0.5">বাড়িওয়ালার কাছে মেসেজ ও তথ্য পাঠান</h2>
+            <span className="text-xs uppercase tracking-wider text-emerald-200 font-semibold">
+              {bi('ভাড়া নেওয়ার আবেদনপত্র', 'Rental Application')}
+            </span>
+            <h2 className="text-lg font-bold text-white mt-0.5">
+              {bi('বাড়িওয়ালার কাছে মেসেজ ও তথ্য পাঠান', 'Send Message & Details to Landlord')}
+            </h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/20 transition-colors"
+            className="p-1.5 rounded-full text-white/80 hover:text-white hover:bg-white/20 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -164,9 +176,9 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
           <div className="min-w-0 flex-1">
             <h4 className="text-xs font-bold text-slate-900 truncate">{listing.title}</h4>
             <div className="flex items-center text-[11px] text-slate-500 mt-0.5 space-x-2">
-              <span>বাড়িওয়ালা: {listing.landlordName}</span>
+              <span>{bi('বাড়িওয়ালা:', 'Landlord:')} {listing.landlordName}</span>
               <span>•</span>
-              <span className="text-emerald-700 font-bold">৳ {listing.rentAmount.toLocaleString('bn-BD')} /মাস</span>
+              <span className="text-emerald-700 font-bold">{formatCurrency(listing.rentAmount)} {bi('/মাস', '/mo')}</span>
             </div>
           </div>
         </div>
@@ -181,14 +193,16 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1">আপনার পূর্ণ নাম *</label>
+            <label className="block text-xs font-semibold text-slate-800 mb-1">
+              {bi('আপনার পূর্ণ নাম *', 'Full Name *')}
+            </label>
             <div className="relative">
               <UserIcon className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
               <input
                 type="text"
                 value={tenantName}
                 onChange={(e) => setTenantName(e.target.value)}
-                placeholder="যেমন: সাকিব হাসান"
+                placeholder={bi('যেমন: সাকিব হাসান', 'e.g., Sakib Hasan')}
                 className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-hidden"
               />
             </div>
@@ -196,7 +210,9 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-800 mb-1">মোবাইল নম্বর *</label>
+              <label className="block text-xs font-semibold text-slate-800 mb-1">
+                {bi('মোবাইল নম্বর *', 'Mobile Number *')}
+              </label>
               <div className="relative">
                 <Phone className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                 <input
@@ -210,7 +226,9 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-800 mb-1">আপনার ইমেইল *</label>
+              <label className="block text-xs font-semibold text-slate-800 mb-1">
+                {bi('আপনার ইমেইল *', 'Your Email *')}
+              </label>
               <div className="relative">
                 <Mail className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
                 <input
@@ -226,41 +244,49 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-800 mb-1">পরিবারের সদস্য সংখ্যা</label>
+              <label className="block text-xs font-semibold text-slate-800 mb-1">
+                {bi('পরিবারের সদস্য সংখ্যা', 'Family Members')}
+              </label>
               <input
                 type="number"
                 value={familyMembers}
                 onChange={(e) => setFamilyMembers(e.target.value ? Number(e.target.value) : '')}
-                placeholder="৩"
+                placeholder="3"
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-800 mb-1">পেশা</label>
+              <label className="block text-xs font-semibold text-slate-800 mb-1">
+                {bi('পেশা', 'Profession')}
+              </label>
               <input
                 type="text"
                 value={profession}
                 onChange={(e) => setProfession(e.target.value)}
-                placeholder="চাকরিজীবী/ব্যবসায়ী"
+                placeholder={bi('চাকরিজীবী/ব্যবসায়ী', 'Job / Business')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-800 mb-1">কবে উঠতে চান?</label>
+              <label className="block text-xs font-semibold text-slate-800 mb-1">
+                {bi('কবে উঠতে চান?', 'Move-in Date')}
+              </label>
               <input
                 type="text"
                 value={proposedMoveInDate}
                 onChange={(e) => setProposedMoveInDate(e.target.value)}
-                placeholder="১লা নভেম্বর"
+                placeholder={bi('১লা নভেম্বর', 'Nov 1')}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-800 mb-1">বাড়িওয়ালার প্রতি আপনার বার্তা বা বিশেষ শর্ত</label>
+            <label className="block text-xs font-semibold text-slate-800 mb-1">
+              {bi('বাড়িওয়ালার প্রতি আপনার বার্তা বা বিশেষ শর্ত', 'Message or Notes for Landlord')}
+            </label>
             <textarea
               rows={3}
               value={message}
@@ -280,11 +306,14 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
             />
             <label htmlFor="checkbox-gmail" className="text-xs text-slate-700 cursor-pointer">
               <span className="font-bold text-slate-900 flex items-center space-x-1">
-                <span>বাড়িওয়ালার Gmail এ সরাসরি ইমেইল নোটিফিকেশন পাঠান</span>
+                <span>{bi('বাড়িওয়ালার Gmail এ সরাসরি ইমেইল নোটিফিকেশন পাঠান', 'Send direct Gmail notification to landlord')}</span>
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
               </span>
               <span className="text-slate-500 block text-[11px] mt-0.5">
-                Google Workspace / Gmail এর মাধ্যমে বাড়িওয়ালার ({listing.landlordEmail}) ঠিকানায় আপনার সমস্ত তথ্যসহ পেশাদার ইমেইল পৌঁছাবে।
+                {bi(
+                  `Google Workspace / Gmail এর মাধ্যমে বাড়িওয়ালার (${listing.landlordEmail}) ঠিকানায় আপনার সমস্ত তথ্যসহ পেশাদার ইমেইল পৌঁছাবে।`,
+                  `A structured email with your application details will be delivered via Gmail to ${listing.landlordEmail}.`
+                )}
               </span>
             </label>
           </div>
@@ -294,18 +323,22 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50"
+              className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
             >
-              বাতিল
+              {bi('বাতিল', 'Cancel')}
             </button>
             <button
               id="btn-confirm-inquiry"
               type="submit"
               disabled={isLoading}
-              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/30 flex items-center space-x-1.5 transition-all disabled:opacity-50"
+              className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/30 flex items-center space-x-1.5 transition-all disabled:opacity-50 cursor-pointer"
             >
               <Send className="w-4 h-4" />
-              <span>{isLoading ? 'আবেদন পাঠানো হচ্ছে...' : 'আবেদনপত্র জমা দিন'}</span>
+              <span>
+                {isLoading
+                  ? bi('আবেদন পাঠানো হচ্ছে...', 'Submitting...')
+                  : bi('আবেদনপত্র জমা দিন', 'Submit Inquiry')}
+              </span>
             </button>
           </div>
 

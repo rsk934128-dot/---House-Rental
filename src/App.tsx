@@ -63,6 +63,7 @@ import { AdminPanelView } from './components/AdminPanelView';
 import { PaymentModal } from './components/PaymentModal';
 import { clusterHouseListings } from './utils/mapClustering';
 import { isUserAdmin } from './utils/adminConfig';
+import { useLanguage, getStoredLanguage } from './context/LanguageContext';
 import { 
   PlusCircle, Sparkles, MapPin, CheckCircle2, ShieldCheck, 
   Home, Camera, PhoneCall, Trash2, Edit3, User as UserIcon, Settings, BarChart2, Eye,
@@ -129,6 +130,7 @@ function sanitizeInquiries(raw: unknown): RentalInquiry[] {
 }
 
 export default function App() {
+  const { bi, formatNumber, formatCurrency, translatePropertyType } = useLanguage();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<AppTab>('browse');
   const [browseViewMode, setBrowseViewMode] = useState<'grid' | 'map'>('grid');
@@ -236,13 +238,16 @@ export default function App() {
     } catch (e) {
       console.warn('Failed to parse notifications from storage:', e);
     }
+    const isEn = getStoredLanguage() === 'en';
     return [
       {
         id: 'notif-welcome-1',
         audience: 'all',
         type: 'system',
-        title: 'বাসা বাড়ি ভাড়া প্ল্যাটফর্মে স্বাগতম',
-        message: 'নতুন বাসা বুকিং, bKash/Nagad পেমেন্ট ও চ্যাট নোটিফিকেশন এখানে তাৎক্ষণিক দেখতে পাবেন।',
+        title: isEn ? 'Welcome to House Rental BD' : 'বাসা বাড়ি ভাড়া প্ল্যাটফর্মে স্বাগতম',
+        message: isEn
+          ? 'Receive instant updates on home bookings, bKash/Nagad payments, and chat messages here.'
+          : 'নতুন বাসা বুকিং, bKash/Nagad পেমেন্ট ও চ্যাট নোটিফিকেশন এখানে তাৎক্ষণিক দেখতে পাবেন।',
         read: false,
         createdAt: new Date().toISOString()
       }
@@ -336,22 +341,95 @@ export default function App() {
     };
   }, []);
 
-  // Open shared listing deep-link (?listing=<id>) automatically if present in URL
+  // Open shared listing deep-link (?listing=<id>) or verify gateway callback (?payment_status=...&tran_id=...)
   const deepLinkHandledRef = React.useRef(false);
   useEffect(() => {
     if (deepLinkHandledRef.current || listings.length === 0) return;
     const params = new URLSearchParams(window.location.search);
     const sharedListingId = params.get('listing');
+    const paymentStatusParam = params.get('payment_status');
+    const gatewayTranIdParam = params.get('tran_id');
+
     if (sharedListingId) {
       const target = listings.find((item) => item.id === sharedListingId);
       if (target) {
-        deepLinkHandledRef.current = true;
         setSelectedListing(target);
       }
-    } else {
-      deepLinkHandledRef.current = true;
     }
-  }, [listings]);
+
+    if (paymentStatusParam && gatewayTranIdParam) {
+      deepLinkHandledRef.current = true;
+      const cleanUrl = `${window.location.pathname}${window.location.hash}`;
+      window.history.replaceState({}, '', cleanUrl);
+
+      if (paymentStatusParam === 'success' || paymentStatusParam === 'pending_validation') {
+        fetch(`/api/payments/verify/${encodeURIComponent(gatewayTranIdParam)}`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((verified) => {
+            if (verified && verified.status === 'verified') {
+              const targetListing = listings.find((l) => l.id === verified.listingId);
+              if (targetListing) {
+                const autoPayment: BookingPayment = {
+                  id: verified.paymentId || `pay-${Date.now()}`,
+                  listingId: verified.listingId,
+                  listingTitle: targetListing.title,
+                  inquiryId: verified.inquiryId,
+                  payerUid: currentUser?.uid,
+                  payerName: currentUser?.displayName || bi('ভাড়াটিয়া', 'Tenant'),
+                  payerPhone: userProfile?.phone || '01700000000',
+                  payerEmail: currentUser?.email || 'tenant@basabari.local',
+                  landlordEmail: targetListing.landlordEmail || 'landlord@basabari.local',
+                  method: verified.method || 'Card',
+                  paymentType: verified.paymentType || 'advance_booking',
+                  amount: Number(verified.amount) || targetListing.rentAmount,
+                  trxId: verified.trxId || verified.tranId,
+                  senderAccount: `${String(verified.provider || 'GATEWAY').toUpperCase()}-AUTO`,
+                  notes: `[Auto Gateway Verified: ${verified.tranId}]`,
+                  status: 'pending',
+                  createdAt: verified.verifiedAt || new Date().toISOString(),
+                  gatewayMode: 'auto_gateway',
+                  gatewayProvider: verified.provider,
+                  gatewayTranId: verified.tranId,
+                  gatewayVerified: true,
+                };
+                handlePaymentSuccess(autoPayment);
+              } else {
+                showToast(
+                  bi(
+                    `গেটওয়ে পেমেন্ট সফলভাবে যাচাই হয়েছে (TrxID: ${verified.trxId || gatewayTranIdParam})।`,
+                    `Gateway payment verified successfully (TrxID: ${verified.trxId || gatewayTranIdParam}).`
+                  )
+                );
+              }
+            } else {
+              showToast(
+                bi(
+                  'গেটওয়ে পেমেন্ট যাচাই সম্পূর্ণ হয়নি। অনুগ্রহ করে পেমেন্ট তালিকা দেখুন।',
+                  'Gateway payment verification is not complete yet. Please check your payments list.'
+                )
+              );
+            }
+          })
+          .catch(() => {
+            showToast(
+              bi(
+                'গেটওয়ে পেমেন্ট স্ট্যাটাস যাচাই করতে সমস্যা হয়েছে।',
+                'Failed to verify gateway payment status.'
+              )
+            );
+          });
+      } else {
+        showToast(
+          paymentStatusParam === 'cancel'
+            ? bi('গেটওয়ে পেমেন্ট বাতিল করা হয়েছে।', 'Gateway payment was cancelled.')
+            : bi('গেটওয়ে পেমেন্ট সফল হয়নি। আবার চেষ্টা করুন।', 'Gateway payment failed. Please try again.')
+        );
+      }
+      return;
+    }
+
+    deepLinkHandledRef.current = true;
+  }, [listings, currentUser?.uid]);
 
   // Firebase auth initialization & UserProfile sync
   useEffect(() => {
@@ -380,7 +458,7 @@ export default function App() {
               // Create default profile document
               const initialProfile: UserProfile = {
                 uid: user.uid,
-                displayName: user.displayName || 'সম্মানিত ব্যবহারকারী',
+                displayName: user.displayName || bi('সম্মানিত ব্যবহারকারী', 'Valued User'),
                 email: user.email || '',
                 role: 'both',
                 notificationEmail: true,
@@ -501,7 +579,7 @@ export default function App() {
   const handleAddNewListing = async (newListing: HouseRentalListing) => {
     setListings(prev => [newListing, ...prev]);
     setActiveTab('browse');
-    showToast('আপনার বাসা ভাড়ার বিজ্ঞাপনটি সফলভাবে প্রকাশিত হয়েছে!');
+    showToast(bi('আপনার বাসা ভাড়ার বিজ্ঞাপনটি সফলভাবে প্রকাশিত হয়েছে!', 'Your house rental listing has been published!'));
     try {
       await saveListingToFirestore(newListing);
     } catch (e) {
@@ -515,7 +593,7 @@ export default function App() {
       const targetId = listingToDelete;
       setListings(prev => prev.filter(item => item.id !== targetId));
       setListingToDelete(null);
-      showToast('বিজ্ঞাপনটি সফলভাবে মুছে ফেলা হয়েছে।');
+      showToast(bi('বিজ্ঞাপনটি সফলভাবে মুছে ফেলা হয়েছে।', 'Listing deleted successfully.'));
       try {
         await deleteListingFromFirestore(targetId);
       } catch (e) {
@@ -548,15 +626,24 @@ export default function App() {
     setInquiryListing(null);
     showToast(
       inquiry.sentViaGmail
-        ? 'আপনার আবেদন জমা হয়েছে এবং বাড়িওয়ালার Gmail এ নোটিফিকেশন পৌঁছে গেছে!'
-        : 'আপনার আবেদন সফলভাবে বাড়িওয়ালার কাছে জমা হয়েছে!'
+        ? bi(
+            'আপনার আবেদন জমা হয়েছে এবং বাড়িওয়ালার Gmail এ নোটিফিকেশন পৌঁছে গেছে!',
+            'Your inquiry has been submitted and a Gmail notification was sent to the landlord!'
+          )
+        : bi(
+            'আপনার আবেদন সফলভাবে বাড়িওয়ালার কাছে জমা হয়েছে!',
+            'Your inquiry has been submitted to the landlord!'
+          )
     );
     emitNotification({
       audience: 'user',
       recipientEmail: inquiry.landlordEmail,
       type: 'inquiry',
-      title: 'নতুন ভাড়া আবেদন এসেছে',
-      message: `${inquiry.tenantName} "${inquiry.listingTitle}" বাসার জন্য আবেদন করেছেন।`,
+      title: bi('নতুন ভাড়া আবেদন এসেছে', 'New rental inquiry received'),
+      message: bi(
+        `${inquiry.tenantName} "${inquiry.listingTitle}" বাসার জন্য আবেদন করেছেন।`,
+        `${inquiry.tenantName} applied for "${inquiry.listingTitle}".`
+      ),
       listingId: inquiry.listingId,
       inquiryId: inquiry.id
     });
@@ -573,22 +660,25 @@ export default function App() {
     setInquiries(prev =>
       prev.map(inq => (inq.id === id ? { ...inq, status: newStatus } : inq))
     );
-    showToast('আবেদনের স্ট্যাটাস হালনাগাদ করা হয়েছে।');
+    showToast(bi('আবেদনের স্ট্যাটাস হালনাগাদ করা হয়েছে।', 'Inquiry status updated.'));
 
     if (targetInquiry) {
       const statusTextMap: Record<RentalInquiry['status'], string> = {
-        pending: 'অপেক্ষমান',
-        contacted: 'যোগাযোগ সম্পন্ন',
-        booked: 'ভাড়া নিশ্চিত (বুকড)',
-        rejected: 'বাতিল'
+        pending: bi('অপেক্ষমান', 'Pending'),
+        contacted: bi('যোগাযোগ সম্পন্ন', 'Contacted'),
+        booked: bi('ভাড়া নিশ্চিত (বুকড)', 'Booked'),
+        rejected: bi('বাতিল', 'Rejected')
       };
       emitNotification({
         audience: 'user',
         recipientEmail: targetInquiry.tenantEmail,
         recipientUid: targetInquiry.tenantUid,
         type: 'booking_status',
-        title: `আবেদনের স্ট্যাটাস: ${statusTextMap[newStatus]}`,
-        message: `"${targetInquiry.listingTitle}" বাসায় আপনার আবেদনের অবস্থা "${statusTextMap[newStatus]}" হিসেবে আপডেট করা হয়েছে।`,
+        title: bi(`আবেদনের স্ট্যাটাস: ${statusTextMap[newStatus]}`, `Inquiry status: ${statusTextMap[newStatus]}`),
+        message: bi(
+          `"${targetInquiry.listingTitle}" বাসায় আপনার আবেদনের অবস্থা "${statusTextMap[newStatus]}" হিসেবে আপডেট করা হয়েছে।`,
+          `Your inquiry for "${targetInquiry.listingTitle}" has been updated to "${statusTextMap[newStatus]}".`
+        ),
         listingId: targetInquiry.listingId,
         inquiryId: targetInquiry.id
       });
@@ -604,14 +694,35 @@ export default function App() {
   // Booking Payment submission handler
   const handlePaymentSuccess = async (payment: BookingPayment) => {
     setPayments((prev) => [payment, ...prev.filter((p) => p.id !== payment.id)]);
-    showToast(`৳ ${payment.amount.toLocaleString('en-US')} (${payment.method}) পেমেন্ট তথ্য জমা হয়েছে!`);
+    const isAutoVerified = payment.gatewayMode === 'auto_gateway' && payment.gatewayVerified;
+    showToast(
+      isAutoVerified
+        ? bi(
+            `৳ ${payment.amount.toLocaleString('bn-BD')} (${payment.method}) গেটওয়ে ওয়েব-হুক যাচাই সম্পন্ন!`,
+            `৳ ${payment.amount.toLocaleString('en-US')} (${payment.method}) gateway webhook verification complete!`
+          )
+        : bi(
+            `৳ ${payment.amount.toLocaleString('bn-BD')} (${payment.method}) পেমেন্ট তথ্য জমা হয়েছে!`,
+            `৳ ${payment.amount.toLocaleString('en-US')} (${payment.method}) payment info submitted!`
+          )
+    );
 
     emitNotification({
       audience: 'user',
       recipientEmail: payment.landlordEmail,
       type: 'payment',
-      title: `নতুন ${payment.method} পেমেন্ট জমা হয়েছে`,
-      message: `${payment.payerName} ৳${payment.amount.toLocaleString('en-US')} জমা দিয়েছেন (TrxID: ${payment.trxId}) — অনুগ্রহ করে যাচাই করুন।`,
+      title: isAutoVerified
+        ? bi(`অটো-গেটওয়ে ${payment.method} পেমেন্ট এসেছে`, `Auto-gateway ${payment.method} payment received`)
+        : bi(`নতুন ${payment.method} পেমেন্ট জমা হয়েছে`, `New ${payment.method} payment submitted`),
+      message: isAutoVerified
+        ? bi(
+            `${payment.payerName} ৳${payment.amount.toLocaleString('bn-BD')} গেটওয়েতে পরিশোধ করেছেন (TrxID: ${payment.trxId})।`,
+            `${payment.payerName} paid ৳${payment.amount.toLocaleString('en-US')} via gateway (TrxID: ${payment.trxId}).`
+          )
+        : bi(
+            `${payment.payerName} ৳${payment.amount.toLocaleString('bn-BD')} জমা দিয়েছেন (TrxID: ${payment.trxId}) — অনুগ্রহ করে যাচাই করুন।`,
+            `${payment.payerName} submitted ৳${payment.amount.toLocaleString('en-US')} (TrxID: ${payment.trxId}) — please verify.`
+          ),
       listingId: payment.listingId,
       inquiryId: payment.inquiryId,
       paymentId: payment.id
@@ -654,8 +765,8 @@ export default function App() {
     );
     showToast(
       status === 'verified'
-        ? 'পেমেন্ট TrxID সফলভাবে যাচাইকৃত হিসেবে চিহ্নিত হয়েছে।'
-        : 'পেমেন্ট স্ট্যাটাস বাতিল করা হয়েছে।'
+        ? bi('পেমেন্ট TrxID সফলভাবে যাচাইকৃত হিসেবে চিহ্নিত হয়েছে।', 'Payment TrxID marked as verified.')
+        : bi('পেমেন্ট স্ট্যাটাস বাতিল করা হয়েছে।', 'Payment status marked as rejected.')
     );
 
     if (targetPayment) {
@@ -664,8 +775,13 @@ export default function App() {
         recipientEmail: targetPayment.payerEmail,
         recipientUid: targetPayment.payerUid,
         type: 'payment',
-        title: status === 'verified' ? 'পেমেন্ট যাচাই সম্পন্ন হয়েছে' : 'পেমেন্ট যাচাই বাতিল হয়েছে',
-        message: `"${targetPayment.listingTitle}" বাসার ৳${targetPayment.amount.toLocaleString('en-US')} (TrxID: ${targetPayment.trxId}) ${status === 'verified' ? 'অনুমোদিত হয়েছে।' : 'বাতিল হিসেবে চিহ্নিত হয়েছে।' }`,
+        title: status === 'verified'
+          ? bi('পেমেন্ট যাচাই সম্পন্ন হয়েছে', 'Payment verified')
+          : bi('পেমেন্ট যাচাই বাতিল হয়েছে', 'Payment verification rejected'),
+        message: bi(
+          `"${targetPayment.listingTitle}" বাসার ৳${targetPayment.amount.toLocaleString('bn-BD')} (TrxID: ${targetPayment.trxId}) ${status === 'verified' ? 'অনুমোদিত হয়েছে।' : 'বাতিল হিসেবে চিহ্নিত হয়েছে।' }`,
+          `৳${targetPayment.amount.toLocaleString('en-US')} for "${targetPayment.listingTitle}" (TrxID: ${targetPayment.trxId}) was ${status === 'verified' ? 'approved.' : 'rejected.'}`
+        ),
         listingId: targetPayment.listingId,
         inquiryId: targetPayment.inquiryId,
         paymentId: targetPayment.id
@@ -746,7 +862,7 @@ export default function App() {
       recipientEmail: targetEmail,
       recipientUid: msg.senderRole === 'landlord' ? inquiry.tenantUid : inquiry.landlordUid,
       type: 'chat',
-      title: `${msg.senderName} নতুন বার্তা পাঠিয়েছেন`,
+      title: bi(`${msg.senderName} নতুন বার্তা পাঠিয়েছেন`, `New message from ${msg.senderName}`),
       message: msg.text.slice(0, 140),
       listingId: inquiry.listingId,
       inquiryId: inquiry.id
@@ -780,10 +896,10 @@ export default function App() {
     setUserProfile(updatedProfile);
     try {
       await saveUserProfileToFirestore(updatedProfile);
-      showToast('প্রোফাইল সফলভাবে ক্লাউড ডাটাবেসে হালনাগাদ হয়েছে!');
+      showToast(bi('প্রোফাইল সফলভাবে ক্লাউড ডাটাবেসে হালনাগাদ হয়েছে!', 'Profile updated in cloud database!'));
     } catch (e) {
       console.warn('Profile save note:', e);
-      showToast('প্রোফাইল তথ্য সংরক্ষিত হয়েছে।');
+      showToast(bi('প্রোফাইল তথ্য সংরক্ষিত হয়েছে।', 'Profile information saved.'));
     }
   };
 
@@ -795,7 +911,7 @@ export default function App() {
     setListings((prev) =>
       prev.map((item) => (item.id === listingId ? { ...item, ...patch } : item))
     );
-    showToast('বিজ্ঞাপনের তথ্য এডমিন কর্তৃক হালনাগাদ হয়েছে।');
+    showToast(bi('বিজ্ঞাপনের তথ্য এডমিন কর্তৃক হালনাগাদ হয়েছে।', 'Listing moderated by admin.'));
     try {
       await updateListingModerationInFirestore(listingId, patch);
     } catch (e) {
@@ -806,7 +922,7 @@ export default function App() {
   // Admin: Delete listing directly
   const handleAdminDeleteListing = async (listingId: string) => {
     setListings((prev) => prev.filter((item) => item.id !== listingId));
-    showToast('বিজ্ঞাপনটি তালিকা থেকে মুছে ফেলা হয়েছে।');
+    showToast(bi('বিজ্ঞাপনটি তালিকা থেকে মুছে ফেলা হয়েছে।', 'Listing removed from catalog.'));
     try {
       await deleteListingFromFirestore(listingId);
     } catch (e) {
@@ -817,7 +933,7 @@ export default function App() {
   // Admin: Delete inquiry directly
   const handleAdminDeleteInquiry = async (inquiryId: string) => {
     setInquiries((prev) => prev.filter((inq) => inq.id !== inquiryId));
-    showToast('আবেদনপত্রটি সফলভাবে মুছে ফেলা হয়েছে।');
+    showToast(bi('আবেদনপত্রটি সফলভাবে মুছে ফেলা হয়েছে।', 'Inquiry deleted successfully.'));
     try {
       await deleteInquiryFromFirestore(inquiryId);
     } catch (e) {
@@ -828,13 +944,13 @@ export default function App() {
   // Admin: Grant delegated admin access
   const handleAddAdminRole = async (record: AdminRoleRecord) => {
     await addAdminRoleInFirestore(record);
-    showToast(`${record.email} কে এডমিন অ্যাক্সেস দেওয়া হয়েছে।`);
+    showToast(bi(`${record.email} কে এডমিন অ্যাক্সেস দেওয়া হয়েছে।`, `Admin access granted to ${record.email}.`));
   };
 
   // Admin: Revoke delegated admin access
   const handleRemoveAdminRole = async (uid: string) => {
     await removeAdminRoleInFirestore(uid);
-    showToast('এডমিন অ্যাক্সেস প্রত্যাহার করা হয়েছে।');
+    showToast(bi('এডমিন অ্যাক্সেস প্রত্যাহার করা হয়েছে।', 'Admin access revoked.'));
   };
 
   // Toggle listing in user wishlist (persisted in localStorage + Firestore when signed in)
@@ -857,8 +973,8 @@ export default function App() {
 
     showToast(
       exists
-        ? 'পছন্দের তালিকা থেকে সরানো হয়েছে।'
-        : 'বাসাটি পছন্দের তালিকায় (Wishlist) সেভ হয়েছে!'
+        ? bi('পছন্দের তালিকা থেকে সরানো হয়েছে।', 'Removed from saved wishlist.')
+        : bi('বাসাটি পছন্দের তালিকায় (Wishlist) সেভ হয়েছে!', 'Listing saved to your wishlist!')
     );
   };
 
@@ -1014,28 +1130,31 @@ export default function App() {
               <div className="relative z-10 max-w-2xl space-y-3">
                 <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold backdrop-blur-xs border border-emerald-500/30">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>বাড়িওয়ালা ও ভাড়াটিয়াদের নির্ভরযোগ্য প্ল্যাটফর্ম</span>
+                  <span>{bi('বাড়িওয়ালা ও ভাড়াটিয়াদের নির্ভরযোগ্য প্ল্যাটফর্ম', 'Trusted Platform for Landlords & Tenants')}</span>
                 </div>
                 <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
-                  পছন্দের বাসা বাড়ি খুঁজুন ও সরাসরি ভাড়া নিন
+                  {bi('পছন্দের বাসা বাড়ি খুঁজুন ও সরাসরি ভাড়া নিন', 'Find Your Ideal Home & Rent Directly')}
                 </h1>
                 <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                  বাড়িওয়ালারা তাদের ফ্ল্যাট বা রুমের ছবি তুলে লোকেশনসহ আপলোড করতে পারেন। ভাড়াটিয়ারা সরাসরি ছবি ও বিস্তারিত দেখে বুকিং আবেদন পাঠাতে পারবেন।
+                  {bi(
+                    'বাড়িওয়ালারা তাদের ফ্ল্যাট বা রুমের ছবি তুলে লোকেশনসহ আপলোড করতে পারেন। ভাড়াটিয়ারা সরাসরি ছবি ও বিস্তারিত দেখে বুকিং আবেদন পাঠাতে পারবেন।',
+                    'Landlords can upload flat or room photos with exact map locations. Tenants can inspect details and submit booking inquiries directly.'
+                  )}
                 </p>
                 <div className="pt-2 flex flex-wrap gap-3">
                   <button
                     onClick={() => setActiveTab('post')}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-md transition-all flex items-center space-x-2"
+                    className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm shadow-md transition-all flex items-center space-x-2 cursor-pointer"
                   >
                     <Camera className="w-4 h-4" />
-                    <span>বাড়ি ভাড়ার বিজ্ঞাপন দিন</span>
+                    <span>{bi('বাড়ি ভাড়ার বিজ্ঞাপন দিন', 'Post Rental Listing')}</span>
                   </button>
                   <a
                     href="#browse-list"
                     className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs sm:text-sm backdrop-blur-xs transition-all flex items-center space-x-2"
                   >
                     <Home className="w-4 h-4 text-emerald-400" />
-                    <span>উপলব্ধ বাসাগুলো দেখুন</span>
+                    <span>{bi('উপলব্ধ বাসাগুলো দেখুন', 'Browse Available Homes')}</span>
                   </a>
                 </div>
               </div>
@@ -1056,11 +1175,14 @@ export default function App() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
               <div className="flex items-center space-x-2 text-xs sm:text-sm text-slate-600">
                 <span className="font-bold text-slate-900">
-                  {filteredListings.length} টি বাসা
+                  {formatNumber(filteredListings.length)} {bi('টি বাসা', filteredListings.length === 1 ? 'Listing' : 'Listings')}
                 </span>
                 <span className="text-slate-300">•</span>
                 <span>
-                  {browseClusterCount} টি এলাকা ক্লাস্টারে সাজানো
+                  {bi(
+                    `${formatNumber(browseClusterCount)} টি এলাকা ক্লাস্টারে সাজানো`,
+                    `Grouped into ${formatNumber(browseClusterCount)} area clusters`
+                  )}
                 </span>
               </div>
 
@@ -1076,7 +1198,7 @@ export default function App() {
                   }`}
                 >
                   <LayoutGrid className="w-3.5 h-3.5" />
-                  <span>তালিকা ভিউ</span>
+                  <span>{bi('তালিকা ভিউ', 'List View')}</span>
                 </button>
                 <button
                   type="button"
@@ -1089,7 +1211,7 @@ export default function App() {
                   }`}
                 >
                   <MapPinned className="w-3.5 h-3.5" />
-                  <span>ক্লাস্টার ম্যাপ ভিউ</span>
+                  <span>{bi('ক্লাস্টার ম্যাপ ভিউ', 'Cluster Map')}</span>
                 </button>
               </div>
             </div>
@@ -1109,9 +1231,12 @@ export default function App() {
               ) : filteredListings.length === 0 ? (
                 <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center my-6">
                   <Home className="w-14 h-14 text-slate-300 mx-auto mb-3" />
-                  <h3 className="text-lg font-bold text-slate-800">কোন বাসা পাওয়া যায়নি</h3>
+                  <h3 className="text-lg font-bold text-slate-800">{bi('কোন বাসা পাওয়া যায়নি', 'No matching homes found')}</h3>
                   <p className="text-sm text-slate-500 mt-1 max-w-md mx-auto">
-                    আপনার নির্বাচিত ফিল্টারের সাথে মিলে এমন কোনো বাড়ি পাওয়া যায়নি। অন্য এলাকা বা ফিল্টার রিসেট করে চেষ্টা করুন।
+                    {bi(
+                      'আপনার নির্বাচিত ফিল্টারের সাথে মিলে এমন কোনো বাড়ি পাওয়া যায়নি। অন্য এলাকা বা ফিল্টার রিসেট করে চেষ্টা করুন।',
+                      'No properties match your active filters. Try another area or reset your filters.'
+                    )}
                   </p>
                 </div>
               ) : (
@@ -1168,44 +1293,48 @@ export default function App() {
                     <h3 className="font-bold text-base text-white flex items-center space-x-2">
                       <span>{userProfile?.displayName || currentUser.displayName}</span>
                       <span className="text-[11px] bg-emerald-500/30 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-400/30 font-medium">
-                        {userProfile?.role === 'landlord' ? 'বাড়িওয়ালা' : userProfile?.role === 'tenant' ? 'ভাড়াটিয়া' : 'বাড়িওয়ালা ও ভাড়াটিয়া'}
+                        {userProfile?.role === 'landlord'
+                          ? bi('বাড়িওয়ালা', 'Landlord')
+                          : userProfile?.role === 'tenant'
+                            ? bi('ভাড়াটিয়া', 'Tenant')
+                            : bi('বাড়িওয়ালা ও ভাড়াটিয়া', 'Landlord & Tenant')}
                       </span>
                     </h3>
                     <p className="text-xs text-slate-300 mt-0.5">
-                      {userProfile?.phone ? `মোবাইল: ${userProfile.phone}` : currentUser.email}
+                      {userProfile?.phone ? `${bi('মোবাইল', 'Mobile')}: ${userProfile.phone}` : currentUser.email}
                       {userProfile?.preferredCity && ` • ${userProfile.preferredCity}`}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setIsProfileModalOpen(true)}
-                  className="w-full sm:w-auto px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors border border-white/15"
+                  className="w-full sm:w-auto px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-semibold flex items-center justify-center space-x-1.5 transition-colors border border-white/15 cursor-pointer"
                 >
                   <Settings className="w-3.5 h-3.5" />
-                  <span>প্রোফাইল কন্ট্রোল ও সেটিংস</span>
+                  <span>{bi('প্রোফাইল কন্ট্রোল ও সেটিংস', 'Profile & Settings')}</span>
                 </button>
               </div>
             )}
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">আমার প্রকাশিত বিজ্ঞাপনসমূহ</h1>
-                <p className="text-sm text-slate-500">আপনার দ্বারা পোস্ট করা বাসা বাড়ি ভাড়ার তালিকা</p>
+                <h1 className="text-2xl font-bold text-slate-900">{bi('আমার প্রকাশিত বিজ্ঞাপনসমূহ', 'My Published Listings')}</h1>
+                <p className="text-sm text-slate-500">{bi('আপনার দ্বারা পোস্ট করা বাসা বাড়ি ভাড়ার তালিকা', 'House and flat rentals posted by you')}</p>
               </div>
               <div className="flex items-center space-x-2">
                 <button
                   onClick={() => setActiveTab('analytics')}
-                  className="px-4 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-bold shadow-xs flex items-center space-x-1.5 transition-colors"
+                  className="px-4 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-bold shadow-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
                 >
                   <BarChart2 className="w-4 h-4 text-emerald-600" />
-                  <span>ভিউ অ্যানালিটিক্স দেখুন</span>
+                  <span>{bi('ভিউ অ্যানালিটিক্স দেখুন', 'View Analytics')}</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('post')}
-                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs flex items-center space-x-1.5"
+                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs flex items-center space-x-1.5 cursor-pointer"
                 >
                   <PlusCircle className="w-4 h-4" />
-                  <span>নতুন বাসা যুক্ত করুন</span>
+                  <span>{bi('নতুন বাসা যুক্ত করুন', 'Add New Listing')}</span>
                 </button>
               </div>
             </div>
@@ -1213,15 +1342,18 @@ export default function App() {
             {myListings.length === 0 ? (
               <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center">
                 <Home className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                <h3 className="text-base font-bold text-slate-800">এখনো কোনো বিজ্ঞাপন দেননি</h3>
+                <h3 className="text-base font-bold text-slate-800">{bi('এখনো কোনো বিজ্ঞাপন দেননি', 'No listings posted yet')}</h3>
                 <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto mb-4">
-                  আপনার বাড়ি বা ফ্ল্যাট ভাড়া দিতে এখনই ছবি তুলে সম্পূর্ণ তথ্য দিয়ে বিজ্ঞাপন প্রকাশ করুন।
+                  {bi(
+                    'আপনার বাড়ি বা ফ্ল্যাট ভাড়া দিতে এখনই ছবি তুলে সম্পূর্ণ তথ্য দিয়ে বিজ্ঞাপন প্রকাশ করুন।',
+                    'Upload photos and details of your home or flat to publish a listing now.'
+                  )}
                 </p>
                 <button
                   onClick={() => setActiveTab('post')}
-                  className="px-5 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl"
+                  className="px-5 py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl cursor-pointer"
                 >
-                  বিজ্ঞাপন দিন
+                  {bi('বিজ্ঞাপন দিন', 'Post Listing')}
                 </button>
               </div>
             ) : (
@@ -1240,15 +1372,15 @@ export default function App() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center space-x-2">
                           <span className="text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded">
-                            {item.propertyType}
+                            {translatePropertyType(item.propertyType)}
                           </span>
                           <span className="text-xs text-slate-400">
-                            পোস্ট: {item.createdAt}
+                            {bi('পোস্ট:', 'Posted:')} {item.createdAt}
                           </span>
                           {item.viewCount !== undefined && (
                             <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md flex items-center space-x-1">
                               <Eye className="w-3 h-3 text-emerald-600" />
-                              <span>{item.viewCount} ভিউ</span>
+                              <span>{formatNumber(item.viewCount)} {bi('ভিউ', 'views')}</span>
                             </span>
                           )}
                         </div>
@@ -1260,7 +1392,7 @@ export default function App() {
                           <span className="truncate">{item.fullAddress}</span>
                         </p>
                         <p className="text-xs font-bold text-emerald-700 mt-1">
-                          ৳ {(Number(item.rentAmount) || 0).toLocaleString('bn-BD')} /মাস • {item.bedrooms} বেড • {item.sizeSqFt} স্কয়ারফিট
+                          {formatCurrency(Number(item.rentAmount) || 0)} {bi('/মাস', '/mo')} • {formatNumber(item.bedrooms)} {bi('বেড', 'Beds')} • {formatNumber(item.sizeSqFt)} {bi('স্কয়ারফিট', 'sq ft')}
                         </p>
                       </div>
                     </div>
@@ -1268,15 +1400,15 @@ export default function App() {
                     <div className="flex items-center space-x-2 w-full sm:w-auto justify-end border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
                       <button
                         onClick={() => setSelectedListing(item)}
-                        className="px-3 py-2 rounded-lg border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50"
+                        className="px-3 py-2 rounded-lg border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
                       >
-                        প্রিভিউ
+                        {bi('প্রিভিউ', 'Preview')}
                       </button>
                       <button
                         id={`btn-delete-${item.id}`}
                         onClick={() => setListingToDelete(item.id)}
-                        className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-100"
-                        title="বিজ্ঞাপন মুছুন"
+                        className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 border border-rose-100 cursor-pointer"
+                        title={bi('বিজ্ঞাপন মুছুন', 'Delete listing')}
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1307,15 +1439,15 @@ export default function App() {
             }}
             landlordName={userProfile?.displayName || currentUser?.displayName || currentUser?.email || undefined}
             onPdfGenerated={(fileName) => {
-              showToast(`আবেদনপত্রের PDF সারসংক্ষেপ (${fileName}) ডাউনলোড হয়েছে!`);
+              showToast(bi(`আবেদনপত্রের PDF সারসংক্ষেপ (${fileName}) ডাউনলোড হয়েছে!`, `Inquiry PDF summary (${fileName}) downloaded!`));
             }}
             onSaveToContacts={(inq) => {
               setContactToSave({
                 name: inq.tenantName,
                 phone: inq.tenantPhone,
                 email: inq.tenantEmail,
-                notes: `ভাড়াটিয়া আবেদনকারী - বাসা: ${inq.listingTitle}`,
-                organization: 'বাসা বাড়ি ভাড়া'
+                notes: bi(`ভাড়াটিয়া আবেদনকারী - বাসা: ${inq.listingTitle}`, `Tenant applicant - Home: ${inq.listingTitle}`),
+                organization: bi('বাসা বাড়ি ভাড়া', 'House Rental BD')
               });
               setIsContactsModalOpen(true);
             }}
@@ -1363,15 +1495,21 @@ export default function App() {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center space-x-2 font-semibold text-slate-800">
             <Home className="w-4 h-4 text-emerald-600" />
-            <span>বাসা বাড়ি ভাড়া ম্যানেজমেন্ট প্ল্যাটফর্ম</span>
+            <span>{bi('বাসা বাড়ি ভাড়া ম্যানেজমেন্ট প্ল্যাটফর্ম', 'House Rental BD Management Platform')}</span>
           </div>
-          <p>© {new Date().getFullYear()} সকল স্বত্ব সংরক্ষিত। বাড়িওয়ালা ও ভাড়াটিয়াদের জন্য সরাসরি সংযোগ মাধ্যম।</p>
+          <p>
+            © {new Date().getFullYear()}{' '}
+            {bi(
+              'সকল স্বত্ব সংরক্ষিত। বাড়িওয়ালা ও ভাড়াটিয়াদের জন্য সরাসরি সংযোগ মাধ্যম।',
+              'All rights reserved. Direct connection platform for landlords & tenants.'
+            )}
+          </p>
           <div className="flex items-center space-x-4 text-slate-400">
-            <span>ক্যামেরা ছবি আপলোড</span>
+            <span>{bi('ক্যামেরা ছবি আপলোড', 'Camera Photo Upload')}</span>
             <span>•</span>
-            <span>Google Maps লোকেশন</span>
+            <span>{bi('Google Maps লোকেশন', 'Google Maps Location')}</span>
             <span>•</span>
-            <span>Gmail নোটিফিকেশন</span>
+            <span>{bi('Gmail নোটিফিকেশন', 'Gmail Notifications')}</span>
           </div>
         </div>
       </footer>
@@ -1380,24 +1518,29 @@ export default function App() {
       {listingToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
-            <h3 className="text-base font-bold text-slate-900 mb-2">বিজ্ঞাপন মুছে ফেলতে চান?</h3>
+            <h3 className="text-base font-bold text-slate-900 mb-2">
+              {bi('বিজ্ঞাপন মুছে ফেলতে চান?', 'Delete this listing?')}
+            </h3>
             <p className="text-xs text-slate-500 mb-5 leading-relaxed">
-              আপনি কি নিশ্চিত যে এই বাসা ভাড়ার বিজ্ঞাপনটি তালিকা থেকে স্থায়ীভাবে মুছে ফেলতে চান? এটি আর পুনরায় ফিরে পাওয়া যাবে না।
+              {bi(
+                'আপনি কি নিশ্চিত যে এই বাসা ভাড়ার বিজ্ঞাপনটি তালিকা থেকে স্থায়ীভাবে মুছে ফেলতে চান? এটি আর পুনরায় ফিরে পাওয়া যাবে না।',
+                'Are you sure you want to permanently remove this rental listing? This action cannot be undone.'
+              )}
             </p>
             <div className="flex items-center justify-end space-x-2">
               <button
                 type="button"
                 onClick={() => setListingToDelete(null)}
-                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl cursor-pointer"
               >
-                বাতিল
+                {bi('বাতিল', 'Cancel')}
               </button>
               <button
                 type="button"
                 onClick={confirmDeleteListing}
-                className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs"
+                className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-xs cursor-pointer"
               >
-                হ্যাঁ, মুছে ফেলুন
+                {bi('হ্যাঁ, মুছে ফেলুন', 'Yes, Delete')}
               </button>
             </div>
           </div>
@@ -1487,7 +1630,7 @@ export default function App() {
         userProfile={userProfile}
         onClose={() => setIsMultiAccountModalOpen(false)}
         onAccountSwitched={() => {
-          showToast('গুগল অ্যাকাউন্ট সফলভাবে পরিবর্তন করা হয়েছে!');
+          showToast(bi('গুগল অ্যাকাউন্ট সফলভাবে পরিবর্তন করা হয়েছে!', 'Google account switched successfully!'));
         }}
       />
 
@@ -1515,8 +1658,8 @@ export default function App() {
         onLoginSuccess={(email) =>
           showToast(
             email
-              ? `${email} দিয়ে সফলভাবে লগইন হয়েছে!`
-              : 'সফলভাবে গুগল একাউন্টে লগইন হয়েছে!'
+              ? bi(`${email} দিয়ে সফলভাবে লগইন হয়েছে!`, `Signed in as ${email}!`)
+              : bi('সফলভাবে গুগল একাউন্টে লগইন হয়েছে!', 'Signed in with Google successfully!')
           )
         }
       />

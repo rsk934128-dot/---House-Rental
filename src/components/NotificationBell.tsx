@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AppNotification } from '../types';
+import { useLanguage } from '../context/LanguageContext';
 import {
   Bell,
   Check,
@@ -24,6 +25,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
   onMarkAllRead,
   onSelectNotification,
 }) => {
+  const { bi, formatNumber, formatDate } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [filterMode, setFilterMode] = useState<'all' | 'unread'>('all');
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -66,18 +68,13 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     }
   };
 
-  const formatTime = (iso: string) => {
-    try {
-      return new Date(iso).toLocaleString('bn-BD', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return '';
-    }
-  };
+  const formatTime = (iso: string) =>
+    formatDate(iso, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
 
   return (
     <div ref={containerRef} className="relative shrink-0">
@@ -85,8 +82,8 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         id="btn-notification-bell"
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        aria-label="নোটিফিকেশন দেখুন"
-        title="রিয়েল-টাইম নোটিফিকেশন"
+        aria-label={bi('নোটিফিকেশন দেখুন', 'View notifications')}
+        title={bi('রিয়েল-টাইম নোটিফিকেশন', 'Real-time notifications')}
         className={`relative p-2 rounded-xl border transition-colors cursor-pointer ${
           isOpen
             ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
@@ -99,7 +96,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
             id="notification-unread-badge"
             className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold font-mono tabular-nums flex items-center justify-center ring-2 ring-white"
           >
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {unreadCount > 99 ? '99+' : formatNumber(unreadCount)}
           </span>
         )}
       </button>
@@ -112,10 +109,12 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
           {/* Header */}
           <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
             <div className="flex items-center space-x-2">
-              <span className="text-sm font-bold text-slate-900">নোটিফিকেশন</span>
+              <span className="text-sm font-bold text-slate-900">
+                {bi('নোটিফিকেশন', 'Notifications')}
+              </span>
               {unreadCount > 0 && (
                 <span className="text-[11px] font-bold font-mono tabular-nums px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">
-                  {unreadCount} অপঠিত
+                  {formatNumber(unreadCount)} {bi('অপঠিত', 'unread')}
                 </span>
               )}
             </div>
@@ -128,7 +127,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 className="inline-flex items-center space-x-1 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 cursor-pointer whitespace-nowrap"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
-                <span>সব পঠিত করুন</span>
+                <span>{bi('সব পঠিত করুন', 'Mark all read')}</span>
               </button>
             )}
           </div>
@@ -144,7 +143,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
-              সব ({notifications.length})
+              {bi('সব', 'All')} ({formatNumber(notifications.length)})
             </button>
             <button
               type="button"
@@ -155,7 +154,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
-              অপঠিত ({unreadCount})
+              {bi('অপঠিত', 'Unread')} ({formatNumber(unreadCount)})
             </button>
           </div>
 
@@ -166,11 +165,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                 <Bell className="w-8 h-8 text-slate-300 mx-auto" />
                 <p className="text-xs font-semibold text-slate-700">
                   {filterMode === 'unread'
-                    ? 'কোনো অপঠিত নোটিফিকেশন নেই'
-                    : 'এখনো কোনো নোটিফিকেশন আসেনি'}
+                    ? bi('কোনো অপঠিত নোটিফিকেশন নেই', 'No unread notifications')
+                    : bi('এখনো কোনো নোটিফিকেশন আসেনি', 'No notifications yet')}
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  আবেদন, পেমেন্ট বা চ্যাট মেসেজ এলে এখানে তাৎক্ষণিক দেখাবে।
+                  {bi(
+                    'আবেদন, পেমেন্ট বা চ্যাট মেসেজ এলে এখানে তাৎক্ষণিক দেখাবে।',
+                    'Inquiries, payments, and chat messages will appear here in real time.'
+                  )}
                 </p>
               </div>
             ) : (
@@ -217,7 +219,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                           className="inline-flex items-center space-x-1 text-[10px] font-semibold text-emerald-700 hover:underline cursor-pointer"
                         >
                           <Check className="w-3 h-3" />
-                          <span>পঠিত</span>
+                          <span>{bi('পঠিত', 'Mark read')}</span>
                         </button>
                       )}
                     </div>

@@ -6,6 +6,7 @@ import {
   Sparkles, Filter, ShieldCheck, MapPin
 } from 'lucide-react';
 import { isFeaturedListing } from './HouseCard';
+import { useLanguage } from '../context/LanguageContext';
 
 interface LandlordAnalyticsViewProps {
   myListings: HouseRentalListing[];
@@ -20,6 +21,7 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
   onSelectListing,
   onNavigateToPost
 }) => {
+  const { bi, formatNumber, formatCurrency, translateArea } = useLanguage();
   const [filterPeriod, setFilterPeriod] = useState<'7d' | '30d' | 'all'>('7d');
   const [selectedListingId, setSelectedListingId] = useState<string>('all');
 
@@ -64,10 +66,13 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-900 flex items-center space-x-2">
             <BarChart2 className="w-6 h-6 text-emerald-600" />
-            <span>বাড়িওয়ালা অ্যানালিটিক্স ও ভিউ রিপোর্ট</span>
+            <span>{bi('বাড়িওয়ালা অ্যানালিটিক্স ও ভিউ রিপোর্ট', 'Landlord Analytics & View Report')}</span>
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            আপনার বাসা ভাড়ার বিজ্ঞাপনগুলো কতজন মানুষ দেখেছেন ও সাড়া দিয়েছেন তার বিস্তারিত পরিসংখ্যান
+            {bi(
+              'আপনার বাসা ভাড়ার বিজ্ঞাপনগুলো কতজন মানুষ দেখেছেন ও সাড়া দিয়েছেন তার বিস্তারিত পরিসংখ্যান',
+              'Detailed metrics on how many people viewed and responded to your rental listings'
+            )}
           </p>
         </div>
 
@@ -76,27 +81,27 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
           <div className="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold text-slate-600">
             <button
               onClick={() => setFilterPeriod('7d')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 filterPeriod === '7d' ? 'bg-white text-emerald-700 shadow-xs' : 'hover:text-slate-900'
               }`}
             >
-              গত ৭ দিন
+              {bi('গত ৭ দিন', 'Last 7 Days')}
             </button>
             <button
               onClick={() => setFilterPeriod('30d')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 filterPeriod === '30d' ? 'bg-white text-emerald-700 shadow-xs' : 'hover:text-slate-900'
               }`}
             >
-              গত ৩০ দিন
+              {bi('গত ৩০ দিন', 'Last 30 Days')}
             </button>
             <button
               onClick={() => setFilterPeriod('all')}
-              className={`px-3 py-1.5 rounded-lg transition-all ${
+              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 filterPeriod === 'all' ? 'bg-white text-emerald-700 shadow-xs' : 'hover:text-slate-900'
               }`}
             >
-              সর্বমোট
+              {bi('সর্বমোট', 'All Time')}
             </button>
           </div>
         </div>
@@ -107,18 +112,18 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
         {/* Total Views */}
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-slate-500">মোট ভিউয়ার্স (Views)</span>
+            <span className="text-xs font-semibold text-slate-500">{bi('মোট ভিউয়ার্স (Views)', 'Total Views')}</span>
             <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <Eye className="w-4 h-4" />
             </div>
           </div>
           <div>
             <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {totalViews.toLocaleString('bn-BD')}
+              {formatNumber(totalViews)}
             </div>
             <div className="flex items-center text-emerald-600 text-xs font-semibold mt-1">
               <TrendingUp className="w-3.5 h-3.5 mr-1" />
-              <span>+১২.৪% বৃদ্ধি পেয়েছে</span>
+              <span>{bi('+১২.৪% বৃদ্ধি পেয়েছে', '+12.4% growth')}</span>
             </div>
           </div>
         </div>
@@ -126,48 +131,48 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
         {/* Total Inquiries */}
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-slate-500">ভাড়া আবেদন (Inquiries)</span>
+            <span className="text-xs font-semibold text-slate-500">{bi('ভাড়া আবেদন (Inquiries)', 'Rental Inquiries')}</span>
             <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
               <Users className="w-4 h-4" />
             </div>
           </div>
           <div>
             <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {totalInquiriesForMyListings.toLocaleString('bn-BD')}
+              {formatNumber(totalInquiriesForMyListings)}
             </div>
-            <p className="text-xs text-slate-500 mt-1">সরাসরি আগ্রহী ভাড়াটিয়ার বার্তা</p>
+            <p className="text-xs text-slate-500 mt-1">{bi('সরাসরি আগ্রহী ভাড়াটিয়ার বার্তা', 'Direct messages from prospective tenants')}</p>
           </div>
         </div>
 
         {/* Conversion Rate */}
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-slate-500">আগ্রহের হার (Conversion)</span>
+            <span className="text-xs font-semibold text-slate-500">{bi('আগ্রহের হার (Conversion)', 'Conversion Rate')}</span>
             <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <ArrowUpRight className="w-4 h-4" />
             </div>
           </div>
           <div>
             <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {conversionRate}%
+              {formatNumber(conversionRate)}%
             </div>
-            <p className="text-xs text-slate-500 mt-1">ভিউ থেকে আবেদন করার অনুপাত</p>
+            <p className="text-xs text-slate-500 mt-1">{bi('ভিউ থেকে আবেদন করার অনুপাত', 'Inquiry-to-view ratio')}</p>
           </div>
         </div>
 
         {/* Active Listings */}
         <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-slate-500">সক্রিয় বিজ্ঞাপন</span>
+            <span className="text-xs font-semibold text-slate-500">{bi('সক্রিয় বিজ্ঞাপন', 'Active Listings')}</span>
             <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <Building className="w-4 h-4" />
             </div>
           </div>
           <div>
             <div className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              {totalListings.toLocaleString('bn-BD')}
+              {formatNumber(totalListings)}
             </div>
-            <p className="text-xs text-emerald-600 mt-1 font-medium">লাইভ তালিকাভুক্ত বাসা</p>
+            <p className="text-xs text-emerald-600 mt-1 font-medium">{bi('লাইভ তালিকাভুক্ত বাসা', 'Live listed properties')}</p>
           </div>
         </div>
       </div>
@@ -176,15 +181,18 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
       {myListings.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center">
           <Eye className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-          <h4 className="font-bold text-slate-800 text-sm">কোনো বিজ্ঞাপনের ভিউ ডেটা নেই</h4>
+          <h4 className="font-bold text-slate-800 text-sm">{bi('কোনো বিজ্ঞাপনের ভিউ ডেটা নেই', 'No listing view data yet')}</h4>
           <p className="text-xs text-slate-500 mt-1 mb-4">
-            আপনার কোনো সক্রিয় বিজ্ঞাপন নেই। বিজ্ঞাপন প্রকাশ করলে এখানে মানুষের আগ্রহ ও ভিউ সংখ্যা দেখা যাবে।
+            {bi(
+              'আপনার কোনো সক্রিয় বিজ্ঞাপন নেই। বিজ্ঞাপন প্রকাশ করলে এখানে মানুষের আগ্রহ ও ভিউ সংখ্যা দেখা যাবে।',
+              'You have no active listings. Publish a listing to track visitor views and engagement here.'
+            )}
           </p>
           <button
             onClick={onNavigateToPost}
-            className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold"
+            className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold cursor-pointer"
           >
-            বিজ্ঞাপন দিন
+            {bi('বিজ্ঞাপন দিন', 'Post Listing')}
           </button>
         </div>
       ) : (
@@ -194,11 +202,11 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
           <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h3 className="font-bold text-base text-slate-900">বিজ্ঞাপন অনুযায়ী ভিউ সংখ্যা (View Count)</h3>
-                <p className="text-xs text-slate-500">কোন বাসায় সবচেয়ে বেশি মানুষ নজর দিচ্ছেন</p>
+                <h3 className="font-bold text-base text-slate-900">{bi('বিজ্ঞাপন অনুযায়ী ভিউ সংখ্যা (View Count)', 'Views by Listing')}</h3>
+                <p className="text-xs text-slate-500">{bi('কোন বাসায় সবচেয়ে বেশি মানুষ নজর দিচ্ছেন', 'Properties attracting the highest interest')}</p>
               </div>
               <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100">
-                {myListings.length} টি বিজ্ঞাপন
+                {formatNumber(myListings.length)} {bi('টি বিজ্ঞাপন', 'listings')}
               </span>
             </div>
 
@@ -226,7 +234,7 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
                             {isFeaturedListing(item) && (
                               <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 py-0.2 rounded-md flex items-center space-x-0.5 border border-amber-300 shrink-0">
                                 <Sparkles className="w-2.5 h-2.5 text-amber-600 fill-amber-600" />
-                                <span>ফিচার্ড</span>
+                                <span>{bi('ফিচার্ড', 'Featured')}</span>
                               </span>
                             )}
                             <h4 className="font-bold text-xs sm:text-sm text-slate-900 truncate group-hover:text-emerald-700">
@@ -235,9 +243,9 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
                           </div>
                           <p className="text-[11px] text-slate-500 flex items-center mt-0.5 truncate">
                             <MapPin className="w-3 h-3 text-rose-500 mr-1 shrink-0" />
-                            <span>{item.area}, {item.city}</span>
+                            <span>{translateArea(item.area)}, {translateArea(item.city)}</span>
                             <span className="mx-1.5">•</span>
-                            <span>৳ {item.rentAmount.toLocaleString('bn-BD')}/মাস</span>
+                            <span>{formatCurrency(item.rentAmount)}/{bi('মাস', 'mo')}</span>
                           </p>
                         </div>
                       </div>
@@ -245,11 +253,11 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
                       <div className="text-right shrink-0">
                         <div className="text-sm sm:text-base font-black text-slate-900 flex items-center justify-end space-x-1">
                           <Eye className="w-4 h-4 text-emerald-600" />
-                          <span>{count.toLocaleString('bn-BD')}</span>
-                          <span className="text-xs font-normal text-slate-500 hidden sm:inline">বার দেখা হয়েছে</span>
+                          <span>{formatNumber(count)}</span>
+                          <span className="text-xs font-normal text-slate-500 hidden sm:inline">{bi('বার দেখা হয়েছে', 'views')}</span>
                         </div>
                         <span className="text-[11px] text-blue-600 font-medium">
-                          {listingInquiries} টি আবেদন
+                          {formatNumber(listingInquiries)} {bi('টি আবেদন', 'inquiries')}
                         </span>
                       </div>
                     </div>
@@ -276,7 +284,7 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-[11px] uppercase tracking-wider bg-emerald-400/20 text-emerald-300 font-bold px-2.5 py-0.5 rounded-full border border-emerald-400/30 flex items-center space-x-1">
                     <Sparkles className="w-3 h-3" />
-                    <span>সর্বাধিক দেখা হয়েছে</span>
+                    <span>{bi('সর্বাধিক দেখা হয়েছে', 'Most Viewed')}</span>
                   </span>
                   <span className="text-xs text-slate-300 font-mono">Top #1</span>
                 </div>
@@ -287,25 +295,25 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
 
                 <div className="flex items-center space-x-4 py-3 border-y border-white/10 text-xs text-slate-200">
                   <div>
-                    <span className="text-slate-400 block text-[10px]">মোট ভিউ</span>
+                    <span className="text-slate-400 block text-[10px]">{bi('মোট ভিউ', 'Total Views')}</span>
                     <span className="text-lg font-black text-white">
-                      {(topViewedListing.viewCount || 0).toLocaleString('bn-BD')}
+                      {formatNumber(topViewedListing.viewCount || 0)}
                     </span>
                   </div>
                   <div className="h-6 w-px bg-white/10" />
                   <div>
-                    <span className="text-slate-400 block text-[10px]">মাসিক ভাড়া</span>
+                    <span className="text-slate-400 block text-[10px]">{bi('মাসিক ভাড়া', 'Monthly Rent')}</span>
                     <span className="text-lg font-bold text-white">
-                      ৳ {topViewedListing.rentAmount.toLocaleString('bn-BD')}
+                      {formatCurrency(topViewedListing.rentAmount)}
                     </span>
                   </div>
                 </div>
 
                 <button
                   onClick={() => onSelectListing(topViewedListing)}
-                  className="mt-4 w-full py-2 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-semibold transition-colors flex items-center justify-center space-x-1"
+                  className="mt-4 w-full py-2 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-semibold transition-colors flex items-center justify-center space-x-1 cursor-pointer"
                 >
-                  <span>বিজ্ঞাপনটি দেখুন</span>
+                  <span>{bi('বিজ্ঞাপনটি দেখুন', 'View Listing')}</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -315,20 +323,20 @@ export const LandlordAnalyticsView: React.FC<LandlordAnalyticsViewProps> = ({
             <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs">
               <h4 className="font-bold text-sm text-slate-900 mb-3 flex items-center space-x-1.5">
                 <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                <span>ভিউ ও আবেদন বাড়ানোর টিপস</span>
+                <span>{bi('ভিউ ও আবেদন বাড়ানোর টিপস', 'Tips to Boost Views & Inquiries')}</span>
               </h4>
               <ul className="space-y-2.5 text-xs text-slate-600">
                 <li className="flex items-start space-x-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>কমপক্ষে ৪টি পরিষ্কার ও আলো ঝলমলে ছবি যোগ করলে ভিউ ৬০% বৃদ্ধি পায়।</span>
+                  <span>{bi('কমপক্ষে ৪টি পরিষ্কার ও আলো ঝলমলে ছবি যোগ করলে ভিউ ৬০% বৃদ্ধি পায়।', 'Adding at least 4 bright, clear photos increases views by up to 60%.')}</span>
                 </li>
                 <li className="flex items-start space-x-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>সঠিক ও মানসম্মত মাসিক ভাড়া ও গ্যাস সুবিধার বিস্তারিত উল্লেখ রাখুন।</span>
+                  <span>{bi('সঠিক ও মানসম্মত মাসিক ভাড়া ও গ্যাস সুবিধার বিস্তারিত উল্লেখ রাখুন।', 'Keep monthly rent transparent and clearly mention gas & utility details.')}</span>
                 </li>
                 <li className="flex items-start space-x-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>আবেদনকারীদের দ্রুত সাড়া দিলে বাড়ি দ্রুত ভাড়া হয়।</span>
+                  <span>{bi('আবেদনকারীদের দ্রুত সাড়া দিলে বাড়ি দ্রুত ভাড়া হয়।', 'Responding quickly to tenant inquiries helps rent out faster.')}</span>
                 </li>
               </ul>
             </div>

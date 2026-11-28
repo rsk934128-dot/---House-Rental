@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { APIProvider, Map as GoogleMap, AdvancedMarker, Pin } from '@vis.gl/react-google-maps';
 import { MapPin, Navigation, ExternalLink } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface HouseLocationMapProps {
   latitude?: number;
@@ -15,6 +16,7 @@ export const HouseLocationMap: React.FC<HouseLocationMapProps> = ({
   title,
   address
 }) => {
+  const { bi, language } = useLanguage();
   // Default coordinates: Dhaka central if not specified
   const lat = latitude ?? 23.8103;
   const lng = longitude ?? 90.4125;
@@ -33,7 +35,9 @@ export const HouseLocationMap: React.FC<HouseLocationMapProps> = ({
             <MapPin className="w-4 h-4 text-emerald-600" />
           </div>
           <div>
-            <h4 className="text-xs font-bold text-slate-900">গুগল ম্যাপে বাড়িটির অবস্থান (Location Preview)</h4>
+            <h4 className="text-xs font-bold text-slate-900">
+              {bi('গুগল ম্যাপে বাড়িটির অবস্থান (Location Preview)', 'Property Location on Google Maps')}
+            </h4>
             <p className="text-[11px] text-slate-500 truncate max-w-[280px] sm:max-w-md">
               {address}
             </p>
@@ -48,7 +52,7 @@ export const HouseLocationMap: React.FC<HouseLocationMapProps> = ({
             className="inline-flex items-center space-x-1 px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition-colors"
           >
             <Navigation className="w-3.5 h-3.5" />
-            <span>দিকনির্দেশনা (Directions)</span>
+            <span>{bi('দিকনির্দেশনা (Directions)', 'Directions')}</span>
           </a>
           <a
             href={googleMapsSearchUrl}
@@ -56,7 +60,7 @@ export const HouseLocationMap: React.FC<HouseLocationMapProps> = ({
             rel="noreferrer"
             className="inline-flex items-center space-x-1 px-2.5 py-1 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
           >
-            <span>ম্যাপে খুলুন</span>
+            <span>{bi('ম্যাপে খুলুন', 'Open Map')}</span>
             <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
@@ -85,16 +89,14 @@ export const HouseLocationMap: React.FC<HouseLocationMapProps> = ({
             </GoogleMap>
           </APIProvider>
         ) : (
-          /* Interactive Fallback Map Embed / Interactive Location Card */
           <div className="w-full h-full relative overflow-hidden bg-slate-100 flex flex-col justify-between">
             <iframe
               title={`Google Map for ${title}`}
-              src={`https://maps.google.com/maps?q=${lat},${lng}&hl=bn&z=15&output=embed`}
+              src={`https://maps.google.com/maps?q=${lat},${lng}&hl=${language}&z=15&output=embed`}
               className="w-full h-full border-0 absolute inset-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />
-            {/* Quick floating action tag */}
             <div className="absolute bottom-2.5 left-2.5 bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-xl shadow-md border border-slate-200/80 flex items-center space-x-1.5 text-xs text-slate-800">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
               <span className="font-semibold">{lat.toFixed(4)}, {lng.toFixed(4)}</span>
@@ -105,8 +107,13 @@ export const HouseLocationMap: React.FC<HouseLocationMapProps> = ({
 
       {/* Coordinate & Accuracy Bar */}
       <div className="px-3.5 py-2 bg-white border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between flex-wrap gap-2">
-        <span>অক্ষাংশ: <strong>{lat.toFixed(5)}</strong>, দ্রাঘিমাংশ: <strong>{lng.toFixed(5)}</strong></span>
-        <span className="text-emerald-700 font-medium">যাচাইকৃত লোকেশন কোঅর্ডিনেট</span>
+        <span>
+          {bi('অক্ষাংশ:', 'Latitude:')} <strong>{lat.toFixed(5)}</strong>,{' '}
+          {bi('দ্রাঘিমাংশ:', 'Longitude:')} <strong>{lng.toFixed(5)}</strong>
+        </span>
+        <span className="text-emerald-700 font-medium">
+          {bi('যাচাইকৃত লোকেশন কোঅর্ডিনেট', 'Verified Location Coordinates')}
+        </span>
       </div>
     </div>
   );

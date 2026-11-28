@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { RentalInquiry } from '../types';
+import { AppLanguage, getStoredLanguage } from '../context/LanguageContext';
 
 const PAGE_WIDTH = 1240;
 const PAGE_HEIGHT = 1754;
@@ -10,28 +11,32 @@ const FOOTER_HEIGHT = 64;
 
 const STATUS_META: Record<
   RentalInquiry['status'],
-  { label: string; bg: string; fg: string; border: string }
+  { labelBn: string; labelEn: string; bg: string; fg: string; border: string }
 > = {
   pending: {
-    label: 'অপেক্ষমাণ (Pending)',
+    labelBn: 'অপেক্ষমাণ (Pending)',
+    labelEn: 'Pending',
     bg: '#FEF3C7',
     fg: '#92400E',
     border: '#F59E0B',
   },
   contacted: {
-    label: 'যোগাযোগ সম্পন্ন (Contacted)',
+    labelBn: 'যোগাযোগ সম্পন্ন (Contacted)',
+    labelEn: 'Contacted',
     bg: '#DBEAFE',
     fg: '#1E40AF',
     border: '#3B82F6',
   },
   booked: {
-    label: 'ভাড়া নিশ্চিত (Booked)',
+    labelBn: 'ভাড়া নিশ্চিত (Booked)',
+    labelEn: 'Booked',
     bg: '#D1FAE5',
     fg: '#065F46',
     border: '#10B981',
   },
   rejected: {
-    label: 'বাতিল (Rejected)',
+    labelBn: 'বাতিল (Rejected)',
+    labelEn: 'Rejected',
     bg: '#F1F5F9',
     fg: '#475569',
     border: '#94A3B8',
@@ -124,6 +129,7 @@ function drawPageHeader(
   ctx: CanvasRenderingContext2D,
   logoImg: HTMLImageElement | null,
   generatedDateStr: string,
+  isEn: boolean,
   landlordLabel?: string
 ) {
   // Deep Emerald Header Bar
@@ -154,35 +160,51 @@ function drawPageHeader(
   const textX = logoX + logoSize + 28;
   ctx.fillStyle = '#FFFFFF';
   ctx.font = 'bold 34px "Hind Siliguri", sans-serif';
-  ctx.fillText('বাসা বাড়ি ভাড়া — আবেদনপত্রের সারসংক্ষেপ', textX, 78);
+  ctx.fillText(
+    isEn ? 'House Rental BD — Rental Inquiries Summary' : 'বাসা বাড়ি ভাড়া — আবেদনপত্রের সারসংক্ষেপ',
+    textX,
+    78
+  );
 
   ctx.fillStyle = '#A7F3D0';
   ctx.font = '500 20px "Hind Siliguri", sans-serif';
-  ctx.fillText('বাড়িওয়ালার ব্যক্তিগত রেকর্ড ও সংরক্ষণের জন্য প্রস্তুতকৃত প্রতিবেদন', textX, 114);
+  ctx.fillText(
+    isEn
+      ? 'Prepared report for landlord records and archiving'
+      : 'বাড়িওয়ালার ব্যক্তিগত রেকর্ড ও সংরক্ষণের জন্য প্রস্তুতকৃত প্রতিবেদন',
+    textX,
+    114
+  );
 
   ctx.fillStyle = '#D1FAE5';
   ctx.font = '400 17px "Hind Siliguri", sans-serif';
   const metaLine = landlordLabel
-    ? `তৈরির তারিখ: ${generatedDateStr}  •  প্রস্তুতকারক: ${landlordLabel}`
-    : `তৈরির তারিখ: ${generatedDateStr}`;
+    ? isEn
+      ? `Generated: ${generatedDateStr}  •  Prepared by: ${landlordLabel}`
+      : `তৈরির তারিখ: ${generatedDateStr}  •  প্রস্তুতকারক: ${landlordLabel}`
+    : isEn
+      ? `Generated: ${generatedDateStr}`
+      : `তৈরির তারিখ: ${generatedDateStr}`;
   ctx.fillText(metaLine, textX, 146);
 }
 
 function drawSummaryCards(
   ctx: CanvasRenderingContext2D,
   startY: number,
-  inquiries: RentalInquiry[]
+  inquiries: RentalInquiry[],
+  isEn: boolean
 ): number {
   const total = inquiries.length;
   const pending = inquiries.filter((i) => i.status === 'pending').length;
   const contacted = inquiries.filter((i) => i.status === 'contacted').length;
   const booked = inquiries.filter((i) => i.status === 'booked').length;
+  const fmt = (n: number) => n.toLocaleString(isEn ? 'en-US' : 'bn-BD');
 
   const cards = [
-    { label: 'মোট আবেদন', value: `${total} টি`, bg: '#F8FAFC', border: '#CBD5E1', valColor: '#0F172A' },
-    { label: 'অপেক্ষমাণ', value: `${pending} টি`, bg: '#FFFBEB', border: '#FCD34D', valColor: '#B45309' },
-    { label: 'যোগাযোগ সম্পন্ন', value: `${contacted} টি`, bg: '#EFF6FF', border: '#93C5FD', valColor: '#1D4ED8' },
-    { label: 'ভাড়া নিশ্চিত', value: `${booked} টি`, bg: '#ECFDF5', border: '#6EE7B7', valColor: '#047857' },
+    { label: isEn ? 'Total Inquiries' : 'মোট আবেদন', value: isEn ? fmt(total) : `${fmt(total)} টি`, bg: '#F8FAFC', border: '#CBD5E1', valColor: '#0F172A' },
+    { label: isEn ? 'Pending' : 'অপেক্ষমাণ', value: isEn ? fmt(pending) : `${fmt(pending)} টি`, bg: '#FFFBEB', border: '#FCD34D', valColor: '#B45309' },
+    { label: isEn ? 'Contacted' : 'যোগাযোগ সম্পন্ন', value: isEn ? fmt(contacted) : `${fmt(contacted)} টি`, bg: '#EFF6FF', border: '#93C5FD', valColor: '#1D4ED8' },
+    { label: isEn ? 'Booked' : 'ভাড়া নিশ্চিত', value: isEn ? fmt(booked) : `${fmt(booked)} টি`, bg: '#ECFDF5', border: '#6EE7B7', valColor: '#047857' },
   ];
 
   const gap = 20;
@@ -217,8 +239,10 @@ export interface PdfGenerationResult {
 
 export async function generateRentalInquirySummaryPdf(
   inquiries: RentalInquiry[],
-  landlordLabel?: string
+  landlordLabel?: string,
+  language?: AppLanguage
 ): Promise<PdfGenerationResult> {
+  const isEn = (language || getStoredLanguage()) === 'en';
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     try {
       await document.fonts.ready;
@@ -229,7 +253,7 @@ export async function generateRentalInquirySummaryPdf(
 
   const logoImg = await loadImage('/logo.jpg');
   const now = new Date();
-  const generatedDateStr = now.toLocaleDateString('bn-BD', {
+  const generatedDateStr = now.toLocaleDateString(isEn ? 'en-US' : 'bn-BD', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -239,13 +263,17 @@ export async function generateRentalInquirySummaryPdf(
   const pages: { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }[] = [];
 
   const firstPage = createPageCanvas();
-  drawPageHeader(firstPage.ctx, logoImg, generatedDateStr, landlordLabel);
-  let cursorY = drawSummaryCards(firstPage.ctx, HEADER_HEIGHT + 32, inquiries);
+  drawPageHeader(firstPage.ctx, logoImg, generatedDateStr, isEn, landlordLabel);
+  let cursorY = drawSummaryCards(firstPage.ctx, HEADER_HEIGHT + 32, inquiries, isEn);
 
   // Section heading
   firstPage.ctx.fillStyle = '#0F172A';
   firstPage.ctx.font = 'bold 24px "Hind Siliguri", sans-serif';
-  firstPage.ctx.fillText('বিস্তারিত আবেদনপত্রের তালিকা', MARGIN_X, cursorY);
+  firstPage.ctx.fillText(
+    isEn ? 'Detailed Rental Inquiries List' : 'বিস্তারিত আবেদনপত্রের তালিকা',
+    MARGIN_X,
+    cursorY
+  );
   cursorY += 20;
 
   let currentPage = firstPage;
@@ -263,16 +291,24 @@ export async function generateRentalInquirySummaryPdf(
 
     currentPage.ctx.fillStyle = '#64748B';
     currentPage.ctx.font = '600 22px "Hind Siliguri", sans-serif';
-    currentPage.ctx.fillText('কোনো ভাড়াটিয়ার আবেদনপত্র এখনো পাওয়া যায়নি।', MARGIN_X + 32, cursorY + 90);
+    currentPage.ctx.fillText(
+      isEn ? 'No tenant rental inquiries received yet.' : 'কোনো ভাড়াটিয়ার আবেদনপত্র এখনো পাওয়া যায়নি।',
+      MARGIN_X + 32,
+      cursorY + 90
+    );
   } else {
     inquiries.forEach((inq, index) => {
       const ctxMeasure = currentPage.ctx;
       ctxMeasure.font = 'bold 22px "Hind Siliguri", sans-serif';
-      const titleLines = wrapText(ctxMeasure, `বাসা: ${inq.listingTitle}`, CONTENT_WIDTH - 48);
+      const titleLines = wrapText(
+        ctxMeasure,
+        `${isEn ? 'Property' : 'বাসা'}: ${inq.listingTitle}`,
+        CONTENT_WIDTH - 48
+      );
 
       ctxMeasure.font = '400 18px "Hind Siliguri", sans-serif';
       const messageLines = inq.message
-        ? wrapText(ctxMeasure, `বার্তা: "${inq.message}"`, CONTENT_WIDTH - 68)
+        ? wrapText(ctxMeasure, `${isEn ? 'Message' : 'বার্তা'}: "${inq.message}"`, CONTENT_WIDTH - 68)
         : [];
 
       // Calculate exact card height
@@ -284,7 +320,7 @@ export async function generateRentalInquirySummaryPdf(
 
       if (cursorY + cardHeight > maxY) {
         const nextPage = createPageCanvas();
-        drawPageHeader(nextPage.ctx, logoImg, generatedDateStr, landlordLabel);
+        drawPageHeader(nextPage.ctx, logoImg, generatedDateStr, isEn, landlordLabel);
         cursorY = HEADER_HEIGHT + 32;
         currentPage = nextPage;
         pages.push(currentPage);
@@ -317,8 +353,9 @@ export async function generateRentalInquirySummaryPdf(
       ctx.fillText(serialText, innerX, innerY + 18);
 
       const statusInfo = STATUS_META[inq.status] || STATUS_META.pending;
+      const statusLabel = isEn ? statusInfo.labelEn : statusInfo.labelBn;
       ctx.font = 'bold 16px "Hind Siliguri", sans-serif';
-      const badgeW = ctx.measureText(statusInfo.label).width + 28;
+      const badgeW = ctx.measureText(statusLabel).width + 28;
       const badgeX = innerX + ctx.measureText(serialText).width + 18;
       drawRoundedRect(ctx, badgeX, innerY - 4, badgeW, 32, 16);
       ctx.fillStyle = statusInfo.bg;
@@ -328,17 +365,17 @@ export async function generateRentalInquirySummaryPdf(
       ctx.stroke();
 
       ctx.fillStyle = statusInfo.fg;
-      ctx.fillText(statusInfo.label, badgeX + 14, innerY + 18);
+      ctx.fillText(statusLabel, badgeX + 14, innerY + 18);
 
       // Inquiry Date on right
-      const createdDate = new Date(inq.createdAt).toLocaleDateString('bn-BD', {
+      const createdDate = new Date(inq.createdAt).toLocaleDateString(isEn ? 'en-US' : 'bn-BD', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
       });
       ctx.fillStyle = '#64748B';
       ctx.font = '500 17px "Hind Siliguri", sans-serif';
-      const dateLabel = `আবেদনের তারিখ: ${createdDate}`;
+      const dateLabel = isEn ? `Applied: ${createdDate}` : `আবেদনের তারিখ: ${createdDate}`;
       const dateW = ctx.measureText(dateLabel).width;
       ctx.fillText(dateLabel, cardX + CONTENT_WIDTH - dateW - 24, innerY + 18);
 
@@ -359,16 +396,28 @@ export async function generateRentalInquirySummaryPdf(
 
       ctx.fillStyle = '#334155';
       const profText = inq.profession ? ` (${inq.profession})` : '';
-      const famText = inq.familyMembers ? ` • সদস্য: ${inq.familyMembers} জন` : '';
-      ctx.fillText(`ভাড়াটিয়া: ${inq.tenantName}${profText}${famText}`, innerX, innerY + 16);
+      const famText = inq.familyMembers
+        ? isEn
+          ? ` • Members: ${inq.familyMembers}`
+          : ` • সদস্য: ${inq.familyMembers} জন`
+        : '';
+      ctx.fillText(`${isEn ? 'Tenant' : 'ভাড়াটিয়া'}: ${inq.tenantName}${profText}${famText}`, innerX, innerY + 16);
 
       ctx.fillStyle = '#047857';
-      ctx.fillText(`ফোন নম্বর: ${inq.tenantPhone}`, col2X, innerY + 16);
+      ctx.fillText(`${isEn ? 'Phone' : 'ফোন নম্বর'}: ${inq.tenantPhone}`, col2X, innerY + 16);
       innerY += 32;
 
       ctx.fillStyle = '#334155';
-      ctx.fillText(`ইমেইল: ${inq.tenantEmail || 'প্রযোজ্য নয়'}`, innerX, innerY + 16);
-      ctx.fillText(`উঠতে চান: ${inq.proposedMoveInDate || 'উল্লেখ নেই'}`, col2X, innerY + 16);
+      ctx.fillText(
+        `${isEn ? 'Email' : 'ইমেইল'}: ${inq.tenantEmail || (isEn ? 'N/A' : 'প্রযোজ্য নয়')}`,
+        innerX,
+        innerY + 16
+      );
+      ctx.fillText(
+        `${isEn ? 'Move-in' : 'উঠতে চান'}: ${inq.proposedMoveInDate || (isEn ? 'Not specified' : 'উল্লেখ নেই')}`,
+        col2X,
+        innerY + 16
+      );
       innerY += 36;
 
       // Message box if present
@@ -414,12 +463,14 @@ export async function generateRentalInquirySummaryPdf(
     ctx.fillStyle = '#64748B';
     ctx.font = '500 16px "Hind Siliguri", sans-serif';
     ctx.fillText(
-      'বাসা বাড়ি ভাড়া (Basha Bari Vara) — বাড়িওয়ালাদের রেকর্ড প্রতিবেদন',
+      isEn
+        ? 'House Rental BD (Basha Bari Vara) — Landlord Record Report'
+        : 'বাসা বাড়ি ভাড়া (Basha Bari Vara) — বাড়িওয়ালাদের রেকর্ড প্রতিবেদন',
       MARGIN_X,
       footerY + 36
     );
 
-    const pageLabel = `পৃষ্ঠা ${idx + 1} / ${totalPages}`;
+    const pageLabel = isEn ? `Page ${idx + 1} / ${totalPages}` : `পৃষ্ঠা ${idx + 1} / ${totalPages}`;
     const pw = ctx.measureText(pageLabel).width;
     ctx.fillText(pageLabel, PAGE_WIDTH - MARGIN_X - pw, footerY + 36);
 

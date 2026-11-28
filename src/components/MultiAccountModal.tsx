@@ -12,6 +12,7 @@ import {
   removeSavedGoogleAccount, 
   getSavedGoogleAccounts 
 } from '../services/auth';
+import { useLanguage } from '../context/LanguageContext';
 
 interface MultiAccountModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
   onClose,
   onAccountSwitched
 }) => {
+  const { bi, formatNumber } = useLanguage();
   const [savedAccounts, setSavedAccounts] = useState<SavedGoogleAccount[]>(() => getSavedGoogleAccounts());
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
 
@@ -102,10 +104,10 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-base sm:text-lg text-white">
-                মাল্টি অ্যাকাউন্ট গুগল লগইন
+                {bi('মাল্টি অ্যাকাউন্ট গুগল লগইন', 'Multi-Account Google Sign In')}
               </h3>
               <p className="text-xs text-slate-300">
-                একাধিক গুগল একাউন্ট অদলবদল ও পরিচালনা করুন
+                {bi('একাধিক গুগল একাউন্ট অদলবদল ও পরিচালনা করুন', 'Switch and manage multiple Google accounts')}
               </p>
             </div>
           </div>
@@ -125,11 +127,11 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  বর্তমান সক্রিয় অ্যাকাউন্ট
+                  {bi('বর্তমান সক্রিয় অ্যাকাউন্ট', 'Current Active Account')}
                 </span>
                 <span className="text-[11px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full flex items-center space-x-1">
                   <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                  <span>সক্রিয় (Active)</span>
+                  <span>{bi('সক্রিয় (Active)', 'Active')}</span>
                 </span>
               </div>
 
@@ -156,7 +158,11 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
                     </p>
                     <div className="flex items-center space-x-2 mt-1">
                       <span className="text-[10px] bg-emerald-200/70 text-emerald-900 font-semibold px-2 py-0.2 rounded-md">
-                        {userProfile?.role === 'landlord' ? 'বাড়িওয়ালা' : userProfile?.role === 'tenant' ? 'ভাড়াটিয়া' : 'উভয় ভূমিকা'}
+                        {userProfile?.role === 'landlord'
+                          ? bi('বাড়িওয়ালা', 'Landlord')
+                          : userProfile?.role === 'tenant'
+                            ? bi('ভাড়াটিয়া', 'Tenant')
+                            : bi('উভয় ভূমিকা', 'Both Roles')}
                       </span>
                       {userProfile?.phone && (
                         <span className="text-[10px] text-slate-500 flex items-center">
@@ -171,8 +177,8 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
                 <button
                   onClick={handleSignOutCurrent}
                   disabled={loadingAction === 'signout'}
-                  title="বর্তমান অ্যাকাউন্ট থেকে সাইন আউট করুন"
-                  className="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-colors shrink-0"
+                  title={bi('বর্তমান অ্যাকাউন্ট থেকে সাইন আউট করুন', 'Sign out of current account')}
+                  className="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl transition-colors shrink-0 cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                 </button>
@@ -181,7 +187,10 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
           ) : (
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center">
               <p className="text-xs text-slate-600">
-                বর্তমানে কোনো গুগল অ্যাকাউন্ট দিয়ে লগইন করা নেই। নিচে থেকে আপনার গুগল অ্যাকাউন্ট নির্বাচন করুন।
+                {bi(
+                  'বর্তমানে কোনো গুগল অ্যাকাউন্ট দিয়ে লগইন করা নেই। নিচে থেকে আপনার গুগল অ্যাকাউন্ট নির্বাচন করুন।',
+                  'No Google account is currently signed in. Choose an account below to continue.'
+                )}
               </p>
             </div>
           )}
@@ -190,7 +199,7 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                গুগল মাল্টি অ্যাকাউন্ট অ্যাকশন
+                {bi('গুগল মাল্টি অ্যাকাউন্ট অ্যাকশন', 'Google Multi-Account Actions')}
               </span>
             </div>
 
@@ -203,7 +212,7 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
               {loadingAction === 'switch' ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin text-emerald-400" />
-                  <span>গুগল অ্যাকাউন্ট খোলা হচ্ছে...</span>
+                  <span>{bi('গুগল অ্যাকাউন্ট খোলা হচ্ছে...', 'Opening Google account picker...')}</span>
                 </>
               ) : (
                 <>
@@ -214,7 +223,7 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
                     <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"></path>
                     <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
                   </svg>
-                  <span>অন্য গুগল অ্যাকাউন্ট বেছে নিন / সুইচ করুন</span>
+                  <span>{bi('অন্য গুগল অ্যাকাউন্ট বেছে নিন / সুইচ করুন', 'Choose / Switch Another Google Account')}</span>
                 </>
               )}
             </button>
@@ -229,8 +238,8 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
               <Smartphone className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
               <span>
                 {loadingAction === 'redirect'
-                  ? 'Google পেজে নেওয়া হচ্ছে...'
-                  : 'পপআপ না খুললে: মোবাইল Redirect দিয়ে লগইন'}
+                  ? bi('Google পেজে নেওয়া হচ্ছে...', 'Redirecting to Google...')
+                  : bi('পপআপ না খুললে: মোবাইল Redirect দিয়ে লগইন', 'If popup is blocked: Sign in via Mobile Redirect')}
               </span>
             </button>
           </div>
@@ -240,9 +249,9 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  এই ডিভাইসে সংরক্ষিত গুগল অ্যাকাউন্ট ({savedAccounts.length})
+                  {bi('এই ডিভাইসে সংরক্ষিত গুগল অ্যাকাউন্ট', 'Saved Google Accounts on This Device')} ({formatNumber(savedAccounts.length)})
                 </span>
-                <span className="text-[11px] text-slate-400">দ্রুত পরিবর্তন</span>
+                <span className="text-[11px] text-slate-400">{bi('দ্রুত পরিবর্তন', 'Quick Switch')}</span>
               </div>
 
               <div className="space-y-2">
@@ -275,7 +284,7 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
                             <span>{acc.displayName}</span>
                             {isCurrent && (
                               <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-100 px-1.5 py-0.2 rounded-md">
-                                বর্তমান
+                                {bi('বর্তমান', 'Current')}
                               </span>
                             )}
                           </div>
@@ -287,12 +296,12 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
                         {!isCurrent && (
                           <>
                             <span className="text-[11px] font-semibold text-emerald-700 group-hover:underline hidden sm:inline mr-1">
-                              সুইচ করুন
+                              {bi('সুইচ করুন', 'Switch')}
                             </span>
                             <button
                               onClick={(e) => handleRemoveSaved(e, acc.uid)}
-                              title="তালিকা থেকে সরান"
-                              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition-colors"
+                              title={bi('তালিকা থেকে সরান', 'Remove from list')}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition-colors cursor-pointer"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -310,10 +319,13 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
           <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-600 space-y-1.5">
             <div className="flex items-center space-x-1.5 font-bold text-slate-800">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>মাল্টি অ্যাকাউন্ট কেন সুবিধাজনক?</span>
+              <span>{bi('মাল্টি অ্যাকাউন্ট কেন সুবিধাজনক?', 'Why use Multi-Account?')}</span>
             </div>
             <p className="text-[11px] text-slate-500 leading-relaxed">
-              আপনি একাউন্ট সুইচারের মাধ্যমে বাড়িওয়ালা হিসেবে বিজ্ঞাপন প্রকাশের গুগল অ্যাকাউন্ট এবং সাধারণ ব্যবহারকারী হিসেবে বাসা খোঁজার গুগল অ্যাকাউন্ট আলাদাভাবে ব্যবহার করতে পারবেন।
+              {bi(
+                'আপনি একাউন্ট সুইচারের মাধ্যমে বাড়িওয়ালা হিসেবে বিজ্ঞাপন প্রকাশের গুগল অ্যাকাউন্ট এবং সাধারণ ব্যবহারকারী হিসেবে বাসা খোঁজার গুগল অ্যাকাউন্ট আলাদাভাবে ব্যবহার করতে পারবেন।',
+                'Keep your landlord Google account for managing listings separate from your personal account for browsing homes.'
+              )}
             </p>
           </div>
 
@@ -323,9 +335,9 @@ export const MultiAccountModal: React.FC<MultiAccountModalProps> = ({
         <div className="p-4 border-t border-slate-100 bg-slate-50/80 flex items-center justify-end">
           <button
             onClick={onClose}
-            className="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold text-xs transition-colors"
+            className="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold text-xs transition-colors cursor-pointer"
           >
-            বন্ধ করুন
+            {bi('বন্ধ করুন', 'Close')}
           </button>
         </div>
       </div>

@@ -431,10 +431,25 @@ export async function saveWishlistToFirestore(uid: string, wishlistIds: string[]
 export async function savePaymentToFirestore(payment: BookingPayment): Promise<void> {
   const docRef = doc(db, PAYMENTS_COLLECTION, payment.id);
   const payload = stripUndefined({
-    ...payment,
+    id: payment.id,
+    listingId: payment.listingId,
+    listingTitle: payment.listingTitle.slice(0, 200),
+    inquiryId: payment.inquiryId,
+    payerUid: payment.payerUid,
+    payerName: payment.payerName.slice(0, 100),
+    payerPhone: payment.payerPhone.slice(0, 30),
+    payerEmail: payment.payerEmail.slice(0, 120),
+    landlordEmail: payment.landlordEmail.slice(0, 120),
+    method: payment.method,
+    paymentType: payment.paymentType,
+    amount: Math.round(payment.amount),
+    trxId: payment.trxId.slice(0, 60),
+    senderAccount: payment.senderAccount?.slice(0, 40),
+    notes: payment.notes?.slice(0, 500),
     status: 'pending' as PaymentStatus,
+    createdAt: payment.createdAt,
     verifiedAt: undefined
-  } as unknown as Record<string, unknown>);
+  } as Record<string, unknown>);
   try {
     await setDoc(docRef, payload);
   } catch (error) {

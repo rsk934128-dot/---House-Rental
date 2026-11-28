@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { RefreshCw, Trash2, AlertTriangle } from 'lucide-react';
+import { getStoredLanguage } from '../context/LanguageContext';
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -22,9 +23,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   public static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    const isBn = getStoredLanguage() === 'bn';
     return {
       hasError: true,
-      errorMessage: error?.message || 'অ্যাপ লোড করার সময় একটি অপ্রত্যাশিত ত্রুটি ঘটেছে।',
+      errorMessage:
+        error?.message ||
+        (isBn
+          ? 'অ্যাপ লোড করার সময় একটি অপ্রত্যাশিত ত্রুটি ঘটেছে।'
+          : 'An unexpected error occurred while loading the app.'),
     };
   }
 
@@ -74,6 +80,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   public render() {
     if (this.state.hasError) {
+      const isBn = getStoredLanguage() === 'bn';
       return (
         <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 shadow-xl p-6 sm:p-8 text-center space-y-4">
@@ -81,10 +88,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <AlertTriangle className="w-7 h-7 text-amber-600" />
             </div>
             <h1 className="text-lg font-bold text-slate-900">
-              অ্যাপ লোড করতে সাময়িক সমস্যা হয়েছে
+              {isBn ? 'অ্যাপ লোড করতে সাময়িক সমস্যা হয়েছে' : 'Temporary Issue Loading App'}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              পুরনো ব্রাউজার ক্যাশ বা সংরক্ষিত ডেটার কারণে পৃষ্ঠাটি সঠিকভাবে দেখানো যায়নি। নিচের বাটনে ক্লিক করে ক্যাশ পরিষ্কার করে আবার চালু করুন।
+              {isBn
+                ? 'পুরনো ব্রাউজার ক্যাশ বা সংরক্ষিত ডেটার কারণে পৃষ্ঠাটি সঠিকভাবে দেখানো যায়নি। নিচের বাটনে ক্লিক করে ক্যাশ পরিষ্কার করে আবার চালু করুন।'
+                : 'Stale browser cache or saved data prevented the page from rendering properly. Clear cache and reload below.'}
             </p>
             {this.state.errorMessage && (
               <div className="text-[11px] font-mono bg-slate-100 text-slate-700 px-3 py-2 rounded-xl break-words">
@@ -98,7 +107,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 className="flex-1 inline-flex items-center justify-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
-                <span>ক্যাশ পরিষ্কার করে রিলোড</span>
+                <span>{isBn ? 'ক্যাশ পরিষ্কার করে রিলোড' : 'Clear Cache & Reload'}</span>
               </button>
               <button
                 type="button"
@@ -106,7 +115,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 className="inline-flex items-center justify-center space-x-1.5 px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
-                <span>রিলোড করুন</span>
+                <span>{isBn ? 'রিলোড করুন' : 'Reload'}</span>
               </button>
             </div>
           </div>

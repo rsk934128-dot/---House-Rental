@@ -175,6 +175,10 @@ export interface BookingPayment {
   status: PaymentStatus;
   createdAt: string;
   verifiedAt?: string;
+  gatewayMode?: 'manual_trx' | 'auto_gateway';
+  gatewayProvider?: 'sslcommerz' | 'bkash' | 'manual';
+  gatewayTranId?: string;
+  gatewayVerified?: boolean;
 }
 
 export type AppNotificationType =

@@ -32,6 +32,7 @@ import {
   ChevronRight,
   Compass,
 } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface BrowseListingsMapProps {
   listings: HouseRentalListing[];
@@ -55,6 +56,10 @@ interface GoogleClusterMapInnerProps {
   onOpenListingModal: (listing: HouseRentalListing) => void;
   onOpenInquiry: (listing: HouseRentalListing) => void;
   focusRequest: { lat: number; lng: number; zoom: number; nonce: number } | null;
+  bi: (bn: string, en: string) => string;
+  formatNumber: (value: number | string) => string;
+  formatCurrency: (value: number) => string;
+  translateArea: (area: string) => string;
 }
 
 const GoogleClusterMapInner: React.FC<GoogleClusterMapInnerProps> = ({
@@ -69,6 +74,10 @@ const GoogleClusterMapInner: React.FC<GoogleClusterMapInnerProps> = ({
   onOpenListingModal,
   onOpenInquiry,
   focusRequest,
+  bi,
+  formatNumber,
+  formatCurrency,
+  translateArea,
 }) => {
   const mapInstance = useMap();
 
@@ -125,7 +134,7 @@ const GoogleClusterMapInner: React.FC<GoogleClusterMapInnerProps> = ({
               key={cluster.id}
               position={{ lat: cluster.lat, lng: cluster.lng }}
               onClick={() => handleClusterMarkerClick(cluster)}
-              title={`${cluster.areaLabel}: ${cluster.listings.length} টি বাসা`}
+              title={`${translateArea(cluster.areaLabel)}: ${formatNumber(cluster.listings.length)} ${bi('টি বাসা', 'homes')}`}
               zIndex={isSelected ? 40 : 20}
             >
               <button
@@ -142,9 +151,9 @@ const GoogleClusterMapInner: React.FC<GoogleClusterMapInnerProps> = ({
                   }`}
                 >
                   <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white text-emerald-700 font-black text-[11px]">
-                    {cluster.listings.length}
+                    {formatNumber(cluster.listings.length)}
                   </span>
-                  <span className="whitespace-nowrap">{cluster.areaLabel}</span>
+                  <span className="whitespace-nowrap">{translateArea(cluster.areaLabel)}</span>
                 </span>
                 <span className="mt-0.5 px-2 py-0.5 rounded-md bg-white/95 text-emerald-800 text-[10px] font-bold shadow-sm border border-emerald-100 whitespace-nowrap">
                   {formatCompactRent(cluster.minRent)}+
@@ -201,10 +210,10 @@ const GoogleClusterMapInner: React.FC<GoogleClusterMapInnerProps> = ({
               {selectedSingleListing.title}
             </p>
             <p className="text-[11px] text-slate-500 mt-1">
-              {selectedSingleListing.area} • {selectedSingleListing.bedrooms} বেড
+              {translateArea(selectedSingleListing.area)} • {formatNumber(selectedSingleListing.bedrooms)} {bi('বেড', 'Bed')}
             </p>
             <p className="text-sm font-extrabold text-emerald-700 mt-1">
-              ৳ {selectedSingleListing.rentAmount.toLocaleString('bn-BD')}/মাস
+              {formatCurrency(selectedSingleListing.rentAmount)}/{bi('মাস', 'mo')}
             </p>
             <div className="flex items-center space-x-1.5 mt-2">
               <button
@@ -212,14 +221,14 @@ const GoogleClusterMapInner: React.FC<GoogleClusterMapInnerProps> = ({
                 onClick={() => onOpenListingModal(selectedSingleListing)}
                 className="flex-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold cursor-pointer"
               >
-                বিস্তারিত
+                {bi('বিস্তারিত', 'Details')}
               </button>
               <button
                 type="button"
                 onClick={() => onOpenInquiry(selectedSingleListing)}
                 className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-[11px] font-semibold cursor-pointer"
               >
-                আবেদন
+                {bi('আবেদন', 'Apply')}
               </button>
             </div>
           </div>
@@ -247,6 +256,7 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
   activeArea,
   onAreaQuickSelect,
 }) => {
+  const { bi, formatNumber, formatCurrency, translateArea } = useLanguage();
   const apiKey = (import.meta as any).env?.VITE_GOOGLE_MAPS_API_KEY || '';
   const bounds = useMemo(() => getListingsBounds(listings), [listings]);
 
@@ -406,16 +416,22 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
           <div>
             <div className="flex items-center flex-wrap gap-2">
               <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                জনপ্রিয় এলাকার ক্লাস্টার ম্যাপ ভিউ
+                {bi('জনপ্রিয় এলাকার ক্লাস্টার ম্যাপ ভিউ', 'Popular Area Cluster Map View')}
               </h2>
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                {clusters.length} টি ক্লাস্টার • {listings.length} টি বাসা
+                {formatNumber(clusters.length)} {bi('টি ক্লাস্টার', 'clusters')} • {formatNumber(listings.length)} {bi('টি বাসা', 'homes')}
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               {multiClusterCount > 0
-                ? 'একই এলাকায় একাধিক বাসা থাকায় পিনগুলো ক্লাস্টারে সাজানো হয়েছে — জুম বা ক্লিক করে ভেতরের বাসা দেখুন'
-                : 'বর্তমান জুম লেভেলে প্রতিটি বাসা আলাদা পিন হিসেবে প্রদর্শিত হচ্ছে'}
+                ? bi(
+                    'একই এলাকায় একাধিক বাসা থাকায় পিনগুলো ক্লাস্টারে সাজানো হয়েছে — জুম বা ক্লিক করে ভেতরের বাসা দেখুন',
+                    'Multiple properties in an area are grouped into clusters — zoom or click to inspect homes inside'
+                  )
+                : bi(
+                    'বর্তমান জুম লেভেলে প্রতিটি বাসা আলাদা পিন হিসেবে প্রদর্শিত হচ্ছে',
+                    'At this zoom level each home is displayed as an individual pin'
+                  )}
             </p>
           </div>
         </div>
@@ -429,12 +445,12 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
               onClick={handleZoomOut}
               disabled={zoom <= 10}
               className="p-1.5 rounded-lg text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
-              title="জুম আউট (ক্লাস্টার একত্র করুন)"
+              title={bi('জুম আউট (ক্লাস্টার একত্র করুন)', 'Zoom out (group clusters)')}
             >
               <ZoomOut className="w-4 h-4" />
             </button>
             <span className="px-2.5 text-xs font-bold text-slate-700 tabular-nums">
-              জুম {Math.round(zoom)}x
+              {bi('জুম', 'Zoom')} {formatNumber(Math.round(zoom))}x
             </span>
             <button
               type="button"
@@ -442,7 +458,7 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
               onClick={handleZoomIn}
               disabled={zoom >= 16}
               className="p-1.5 rounded-lg text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
-              title="জুম ইন (আলাদা পিন দেখুন)"
+              title={bi('জুম ইন (আলাদা পিন দেখুন)', 'Zoom in (separate pins)')}
             >
               <ZoomIn className="w-4 h-4" />
             </button>
@@ -455,7 +471,7 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
             className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>রিসেট ভিউ</span>
+            <span>{bi('রিসেট ভিউ', 'Reset View')}</span>
           </button>
         </div>
       </div>
@@ -465,7 +481,7 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
         <div className="px-4 sm:px-6 py-2.5 bg-white border-b border-slate-100 flex items-center gap-2 overflow-x-auto">
           <span className="text-[11px] font-bold text-slate-500 shrink-0 flex items-center space-x-1">
             <Compass className="w-3.5 h-3.5 text-emerald-600" />
-            <span>জনপ্রিয় জোন:</span>
+            <span>{bi('জনপ্রিয় জোন:', 'Popular Zones:')}</span>
           </span>
           {onAreaQuickSelect && activeArea !== 'সব এলাকা' && (
             <button
@@ -473,7 +489,7 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
               onClick={() => onAreaQuickSelect('সব এলাকা')}
               className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold shrink-0 cursor-pointer"
             >
-              সব এলাকা দেখুন
+              {bi('সব এলাকা দেখুন', 'Show All Areas')}
             </button>
           )}
           {areaOverviewClusters.map((zone) => (
@@ -497,7 +513,7 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                   : 'bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 border-emerald-200'
               }`}
             >
-              <span>{zone.areaLabel}</span>
+              <span>{translateArea(zone.areaLabel)}</span>
               <span
                 className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
                   selectedClusterId === zone.id
@@ -505,7 +521,7 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                     : 'bg-emerald-600 text-white'
                 }`}
               >
-                {zone.listings.length}
+                {formatNumber(zone.listings.length)}
               </span>
             </button>
           ))}
@@ -520,10 +536,10 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
             <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-slate-50">
               <MapPin className="w-12 h-12 text-slate-300 mb-3" />
               <h3 className="text-base font-bold text-slate-800">
-                ম্যাপে দেখানোর মতো বাসা পাওয়া যায়নি
+                {bi('ম্যাপে দেখানোর মতো বাসা পাওয়া যায়নি', 'No homes found to show on the map')}
               </h3>
               <p className="text-xs text-slate-500 mt-1">
-                ফিল্টার পরিবর্তন বা রিসেট করে আবার চেষ্টা করুন।
+                {bi('ফিল্টার পরিবর্তন বা রিসেট করে আবার চেষ্টা করুন।', 'Try changing or resetting your filters.')}
               </p>
             </div>
           ) : apiKey ? (
@@ -540,6 +556,10 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                 onOpenListingModal={onSelectListing}
                 onOpenInquiry={onOpenInquiry}
                 focusRequest={focusRequest}
+                bi={bi}
+                formatNumber={formatNumber}
+                formatCurrency={formatCurrency}
+                translateArea={translateArea}
               />
             </APIProvider>
           ) : (
@@ -651,7 +671,7 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                     }}
                     className="absolute -translate-x-1/2 pointer-events-none text-[10px] font-semibold tracking-wide text-slate-400/90 uppercase whitespace-nowrap"
                   >
-                    {lm.name}
+                    {translateArea(lm.name)}
                   </div>
                 );
               })}
@@ -698,14 +718,14 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                           }`}
                         >
                           <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-white text-emerald-700 font-black text-xs shadow-2xs">
-                            {cluster.listings.length}
+                            {formatNumber(cluster.listings.length)}
                           </span>
                           <div className="text-left leading-tight pr-0.5">
                             <div className="text-[11px] font-bold whitespace-nowrap">
-                              {cluster.areaLabel}
+                              {translateArea(cluster.areaLabel)}
                             </div>
                             <div className="text-[10px] text-emerald-100 font-semibold whitespace-nowrap">
-                              {formatCompactRent(cluster.minRent)}+ থেকে
+                              {bi(`${formatCompactRent(cluster.minRent)}+ থেকে`, `From ${formatCompactRent(cluster.minRent)}+`)}
                             </div>
                           </div>
                         </div>
@@ -767,19 +787,19 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
               <div className="absolute bottom-3 left-3 right-3 sm:right-auto bg-white/95 backdrop-blur-xs px-3.5 py-2 rounded-2xl shadow-md border border-slate-200/80 flex flex-wrap items-center gap-3 text-[11px] text-slate-700 pointer-events-none">
                 <span className="flex items-center space-x-1.5 font-semibold">
                   <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[9px] font-black inline-flex items-center justify-center">
-                    ৩
+                    {formatNumber(3)}
                   </span>
-                  <span>একাধিক বাসার ক্লাস্টার</span>
+                  <span>{bi('একাধিক বাসার ক্লাস্টার', 'Multi-home Cluster')}</span>
                 </span>
                 <span className="text-slate-300">•</span>
                 <span className="flex items-center space-x-1.5 font-semibold">
                   <span className="px-1.5 py-0.5 rounded-full bg-white border border-emerald-300 text-emerald-800 text-[9px] font-extrabold">
-                    ৳২২k
+                    {bi('৳২২k', '৳22k')}
                   </span>
-                  <span>একক বাসা পিন</span>
+                  <span>{bi('একক বাসা পিন', 'Single Home Pin')}</span>
                 </span>
                 <span className="hidden sm:inline text-slate-400">
-                  (ড্র্যাগ করে সরান বা জুম করুন)
+                  {bi('(ড্র্যাগ করে সরান বা জুম করুন)', '(Drag to pan or zoom)')}
                 </span>
               </div>
             </div>
@@ -794,11 +814,11 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                 <div className="min-w-0">
                   <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wide">
                     {selectedSingleListing
-                      ? 'নির্বাচিত বাসা'
-                      : `${selectedCluster?.areaLabel} ক্লাস্টার`}
+                      ? bi('নির্বাচিত বাসা', 'Selected Home')
+                      : `${translateArea(selectedCluster?.areaLabel || '')} ${bi('ক্লাস্টার', 'Cluster')}`}
                   </span>
                   <h3 className="text-sm font-bold text-slate-900 truncate">
-                    {activeDetailListings.length} টি উপলব্ধ বাসা
+                    {formatNumber(activeDetailListings.length)} {bi('টি উপলব্ধ বাসা', 'Available Homes')}
                   </h3>
                 </div>
                 <div className="flex items-center space-x-1.5 shrink-0">
@@ -814,7 +834,7 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                       }
                       className="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold border border-emerald-200 cursor-pointer"
                     >
-                      পিন আলাদা করুন
+                      {bi('পিন আলাদা করুন', 'Separate Pins')}
                     </button>
                   )}
                   <button
@@ -825,7 +845,7 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                     }}
                     className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-100 cursor-pointer"
                   >
-                    সব দেখুন
+                    {bi('সব দেখুন', 'View All')}
                   </button>
                 </div>
               </div>
@@ -850,12 +870,12 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">
-                              {item.area}
+                              {translateArea(item.area)}
                             </span>
                             {item.isFeatured && (
                               <span className="inline-flex items-center space-x-0.5 text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
                                 <Sparkles className="w-2.5 h-2.5" />
-                                <span>ফিচার্ড</span>
+                                <span>{bi('ফিচার্ড', 'Featured')}</span>
                               </span>
                             )}
                           </div>
@@ -863,9 +883,9 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                             {item.title}
                           </h4>
                           <p className="text-sm font-extrabold text-emerald-700 mt-1">
-                            ৳ {item.rentAmount.toLocaleString('bn-BD')}
+                            {formatCurrency(item.rentAmount)}
                             <span className="text-[11px] font-normal text-slate-500">
-                              /মাস
+                              /{bi('মাস', 'mo')}
                             </span>
                           </p>
                         </div>
@@ -874,15 +894,15 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                       <div className="flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-xl">
                         <span className="flex items-center space-x-1">
                           <Bed className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{item.bedrooms} বেড</span>
+                          <span>{formatNumber(item.bedrooms)} {bi('বেড', 'Bed')}</span>
                         </span>
                         <span className="flex items-center space-x-1">
                           <Bath className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{item.bathrooms} বাথ</span>
+                          <span>{formatNumber(item.bathrooms)} {bi('বাথ', 'Bath')}</span>
                         </span>
                         <span className="flex items-center space-x-1">
                           <Maximize2 className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{item.sizeSqFt} ব.ফু.</span>
+                          <span>{formatNumber(item.sizeSqFt)} {bi('ব.ফু.', 'sqft')}</span>
                         </span>
                       </div>
 
@@ -893,7 +913,7 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                           className="flex-1 inline-flex items-center justify-center space-x-1 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                          <span>বিস্তারিত</span>
+                          <span>{bi('বিস্তারিত', 'Details')}</span>
                         </button>
                         <button
                           type="button"
@@ -901,13 +921,13 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                           className="flex-1 inline-flex items-center justify-center space-x-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors cursor-pointer"
                         >
                           <Send className="w-3.5 h-3.5" />
-                          <span>আবেদন</span>
+                          <span>{bi('আবেদন', 'Apply')}</span>
                         </button>
                         <a
                           href={mapsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          title="Google Maps-এ দেখুন"
+                          title={bi('Google Maps-এ দেখুন', 'Open in Google Maps')}
                           className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -922,10 +942,10 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
             <>
               <div className="px-4 py-3.5 bg-white border-b border-slate-200">
                 <h3 className="text-sm font-bold text-slate-900">
-                  এলাকাভিত্তিক ক্লাস্টার তালিকা ({clusters.length})
+                  {bi('এলাকাভিত্তিক ক্লাস্টার তালিকা', 'Area Cluster Directory')} ({formatNumber(clusters.length)})
                 </h3>
                 <p className="text-[11px] text-slate-500 mt-0.5">
-                  ম্যাপের যেকোনো ক্লাস্টারে বা নিচের এলাকায় ক্লিক করে বাসা দেখুন
+                  {bi('ম্যাপের যেকোনো ক্লাস্টারে বা নিচের এলাকায় ক্লিক করে বাসা দেখুন', 'Click any cluster on the map or select an area below')}
                 </p>
               </div>
               <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
@@ -950,16 +970,16 @@ export const BrowseListingsMap: React.FC<BrowseListingsMapProps> = ({
                   >
                     <div className="flex items-center space-x-3 min-w-0">
                       <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
-                        {cluster.listings.length}
+                        {formatNumber(cluster.listings.length)}
                       </div>
                       <div className="min-w-0">
                         <h4 className="text-xs sm:text-sm font-bold text-slate-900 truncate">
-                          {cluster.areaLabel}
+                          {translateArea(cluster.areaLabel)}
                         </h4>
                         <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                          ভাড়া: ৳{cluster.minRent.toLocaleString('bn-BD')}
+                          {bi('ভাড়া:', 'Rent:')} {formatCurrency(cluster.minRent)}
                           {cluster.maxRent > cluster.minRent
-                            ? ` – ৳${cluster.maxRent.toLocaleString('bn-BD')}`
+                            ? ` – ${formatCurrency(cluster.maxRent)}`
                             : ''}
                         </p>
                       </div>

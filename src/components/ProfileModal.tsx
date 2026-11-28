@@ -8,6 +8,7 @@ import {
   Sparkles, Check, KeyRound, ExternalLink, Calendar, Eye, BarChart2, ArrowRightLeft, Users,
   Smartphone, Download, BellRing
 } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -42,6 +43,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onOpenContacts,
   onOpenApkGuide
 }) => {
+  const { bi, formatNumber } = useLanguage();
   const [displayName, setDisplayName] = useState(profile?.displayName || currentUser?.displayName || '');
   const [phone, setPhone] = useState(profile?.phone || '');
   const [role, setRole] = useState<'landlord' | 'tenant' | 'both'>(profile?.role || 'both');
@@ -91,7 +93,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       await googleSignInWithRedirect();
     } catch (err: any) {
       console.warn('Mobile redirect sign-in error:', err);
-      setMobileAuthNotice('Redirect লগইন শুরু করতে সমস্যা হয়েছে।');
+      setMobileAuthNotice(bi('Redirect লগইন শুরু করতে সমস্যা হয়েছে।', 'Failed to start redirect sign-in.'));
       setIsSigningIn(false);
     }
   };
@@ -134,9 +136,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <Smartphone className="w-7 h-7 text-emerald-300" />
             </div>
 
-            <h3 className="text-xl font-bold text-white">মোবাইল লগইন</h3>
+            <h3 className="text-xl font-bold text-white">{bi('মোবাইল লগইন', 'Mobile Sign In')}</h3>
             <p className="text-xs text-slate-300 mt-1 max-w-xs mx-auto">
-              গুগল একাউন্ট দিয়ে সহজেই সাইন ইন করে বাড়ি ভাড়ার সমস্ত সুবিধা উপভোগ করুন
+              {bi(
+                'গুগল একাউন্ট দিয়ে সহজেই সাইন ইন করে বাড়ি ভাড়ার সমস্ত সুবিধা উপভোগ করুন',
+                'Sign in easily with your Google account to unlock all house rental features'
+              )}
             </p>
           </div>
 
@@ -154,7 +159,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               id="btn-mobile-login-modal-signin"
               onClick={handleMobileSignIn}
               disabled={isSigningIn}
-              className="w-full flex items-center justify-center space-x-3 py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/30 active:scale-98 transition-all disabled:opacity-50"
+              className="w-full flex items-center justify-center space-x-3 py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/30 active:scale-98 transition-all disabled:opacity-50 cursor-pointer"
             >
               <div className="w-5 h-5 bg-white rounded-full p-0.5 flex items-center justify-center shrink-0">
                 <svg viewBox="0 0 48 48" className="w-full h-full">
@@ -164,7 +169,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
                 </svg>
               </div>
-              <span>{isSigningIn ? 'লগইন হচ্ছে...' : 'যেকোনো Google দিয়ে সাইন ইন'}</span>
+              <span>{isSigningIn ? bi('লগইন হচ্ছে...', 'Signing in...') : bi('যেকোনো Google দিয়ে সাইন ইন', 'Sign in with Google')}</span>
             </button>
 
             <button
@@ -175,7 +180,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               className="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-900 text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
             >
               <Smartphone className="w-4 h-4 text-emerald-700" />
-              <span>পপআপ ব্লক হলে Redirect দিয়ে লগইন</span>
+              <span>{bi('পপআপ ব্লক হলে Redirect দিয়ে লগইন', 'If popup is blocked, sign in via Redirect')}</span>
             </button>
 
             {onOpenMultiAccount && (
@@ -184,32 +189,32 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   onClose();
                   onOpenMultiAccount();
                 }}
-                className="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
+                className="w-full flex items-center justify-center space-x-2 py-2.5 px-4 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <ArrowRightLeft className="w-4 h-4 text-emerald-600" />
-                <span>মাল্টি অ্যাকাউন্ট তালিকা ও অ্যাকাউন্ট যোগ</span>
+                <span>{bi('মাল্টি অ্যাকাউন্ট তালিকা ও অ্যাকাউন্ট যোগ', 'Multi-Account List & Add Account')}</span>
               </button>
             )}
 
             {/* Feature Highlights */}
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-100 text-xs space-y-2">
-              <span className="font-bold text-slate-800 block">লগইন করলে যেসব সুবিধা পাবেন:</span>
+              <span className="font-bold text-slate-800 block">{bi('লগইন করলে যেসব সুবিধা পাবেন:', 'Benefits of signing in:')}</span>
               <ul className="space-y-1.5 text-slate-600">
                 <li className="flex items-center space-x-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>নিজের বাড়ি ভাড়ার বিজ্ঞাপন ছবিসহ প্রকাশ ও এডিট</span>
+                  <span>{bi('নিজের বাড়ি ভাড়ার বিজ্ঞাপন ছবিসহ প্রকাশ ও এডিট', 'Publish and edit your own house rental listings with photos')}</span>
                 </li>
                 <li className="flex items-center space-x-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>ভাড়াটিয়াদের পাঠানো বুকিং মেসেজ ও আবেদনপত্র দেখা</span>
+                  <span>{bi('ভাড়াটিয়াদের পাঠানো বুকিং মেসেজ ও আবেদনপত্র দেখা', 'View booking messages and rental applications from tenants')}</span>
                 </li>
                 <li className="flex items-center space-x-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>বিজ্ঞাপনের ভিউ কাউন্ট ও দৈনিক ইমেইল সারসংক্ষেপ</span>
+                  <span>{bi('বিজ্ঞাপনের ভিউ কাউন্ট ও দৈনিক ইমেইল সারসংক্ষেপ', 'Track listing view counts and daily email summaries')}</span>
                 </li>
                 <li className="flex items-center space-x-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Google Contacts-এ মোবাইল নম্বর সরাসরি সিঙ্ক ও সেভ</span>
+                  <span>{bi('Google Contacts-এ মোবাইল নম্বর সরাসরি সিঙ্ক ও সেভ', 'Sync and save phone numbers directly to Google Contacts')}</span>
                 </li>
               </ul>
             </div>
@@ -217,9 +222,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <div className="text-center pt-1">
               <button
                 onClick={onClose}
-                className="text-xs text-slate-400 hover:text-slate-600"
+                className="text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                পরে লগইন করব, এখন ঘুরে দেখুন
+                {bi('পরে লগইন করব, এখন ঘুরে দেখুন', 'Sign in later, continue browsing')}
               </button>
             </div>
           </div>
@@ -235,7 +240,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
     const updated: UserProfile = {
       uid: currentUser.uid,
-      displayName: displayName.trim() || currentUser.displayName || 'ব্যবহারকারী',
+      displayName: displayName.trim() || currentUser.displayName || bi('ব্যবহারকারী', 'User'),
       email: currentUser.email || '',
       phone: phone.trim() || undefined,
       role,
@@ -297,10 +302,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
             <div className="flex-1">
               <div className="flex items-center justify-center sm:justify-start space-x-2">
-                <h3 className="text-xl font-bold text-white">{displayName || 'নামহীন ব্যবহারকারী'}</h3>
+                <h3 className="text-xl font-bold text-white">{displayName || bi('নামহীন ব্যবহারকারী', 'Unnamed User')}</h3>
                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   <CheckCircle2 className="w-3 h-3 mr-1" />
-                  যাচাইকৃত গুগল একাউন্ট
+                  {bi('যাচাইকৃত গুগল একাউন্ট', 'Verified Google Account')}
                 </span>
               </div>
               
@@ -311,10 +316,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-3">
                 <span className="text-xs px-2.5 py-1 rounded-lg bg-white/15 text-white font-medium">
-                  ভূমিকা: {role === 'landlord' ? 'বাড়িওয়ালা (Landlord)' : role === 'tenant' ? 'ভাড়াটিয়া (Tenant)' : 'বাড়িওয়ালা ও ভাড়াটিয়া'}
+                  {bi('ভূমিকা:', 'Role:')}{' '}
+                  {role === 'landlord'
+                    ? bi('বাড়িওয়ালা (Landlord)', 'Landlord')
+                    : role === 'tenant'
+                      ? bi('ভাড়াটিয়া (Tenant)', 'Tenant')
+                      : bi('বাড়িওয়ালা ও ভাড়াটিয়া', 'Landlord & Tenant')}
                 </span>
                 <span className="text-xs px-2.5 py-1 rounded-lg bg-emerald-600/30 text-emerald-200 border border-emerald-500/30">
-                  যুক্ত হয়েছেন: {profile?.joinedAt || 'নতুন'}
+                  {bi('যুক্ত হয়েছেন:', 'Joined:')} {profile?.joinedAt || bi('নতুন', 'New')}
                 </span>
                 {onOpenMultiAccount && (
                   <button
@@ -323,10 +333,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       onClose();
                       onOpenMultiAccount();
                     }}
-                    className="text-xs px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold flex items-center space-x-1 transition-colors shadow-xs"
+                    className="text-xs px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold flex items-center space-x-1 transition-colors shadow-xs cursor-pointer"
                   >
                     <ArrowRightLeft className="w-3.5 h-3.5" />
-                    <span>অ্যাকাউন্ট সুইচ</span>
+                    <span>{bi('অ্যাকাউন্ট সুইচ', 'Switch Account')}</span>
                   </button>
                 )}
               </div>
@@ -337,33 +347,33 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           <div className="flex space-x-2 mt-6 pt-4 border-t border-white/10">
             <button
               onClick={() => setActiveTab('info')}
-              className={`px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-xl transition-all ${
+              className={`px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-xl transition-all cursor-pointer ${
                 activeTab === 'info'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-white/10'
               }`}
             >
-              প্রোফাইল তথ্য ও সেটিংস
+              {bi('প্রোফাইল তথ্য ও সেটিংস', 'Profile & Settings')}
             </button>
             <button
               onClick={() => setActiveTab('activity')}
-              className={`px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-xl transition-all ${
+              className={`px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-xl transition-all cursor-pointer ${
                 activeTab === 'activity'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-white/10'
               }`}
             >
-              কার্যক্রম ও সারসংক্ষেপ
+              {bi('কার্যক্রম ও সারসংক্ষেপ', 'Activity & Summary')}
             </button>
             <button
               onClick={() => setActiveTab('security')}
-              className={`px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-xl transition-all ${
+              className={`px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-xl transition-all cursor-pointer ${
                 activeTab === 'security'
                   ? 'bg-white text-slate-900 shadow-sm'
                   : 'text-slate-300 hover:text-white hover:bg-white/10'
               }`}
             >
-              নিরাপত্তা ও একাউন্ট
+              {bi('নিরাপত্তা ও একাউন্ট', 'Security & Account')}
             </button>
           </div>
         </div>
@@ -375,48 +385,48 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               {saveSuccess && (
                 <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs sm:text-sm flex items-center space-x-2 font-medium">
                   <Check className="w-4 h-4 text-emerald-600" />
-                  <span>আপনার প্রোফাইল তথ্য সফলভাবে হালনাগাদ ও ফায়ারস্টোরে সংরক্ষিত হয়েছে!</span>
+                  <span>{bi('আপনার প্রোফাইল তথ্য সফলভাবে হালনাগাদ ও ফায়ারস্টোরে সংরক্ষিত হয়েছে!', 'Your profile has been updated and saved to Firestore!')}</span>
                 </div>
               )}
 
               {/* Role Selection */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  আপনার প্রাথমিক পরিচয় / ভূমিকা
+                  {bi('আপনার প্রাথমিক পরিচয় / ভূমিকা', 'Your Primary Role')}
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
                     type="button"
                     onClick={() => setRole('both')}
-                    className={`p-3 rounded-xl border text-xs font-bold transition-all text-center ${
+                    className={`p-3 rounded-xl border text-xs font-bold transition-all text-center cursor-pointer ${
                       role === 'both'
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-500/20'
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    উভয় (বাড়িওয়ালা ও ভাড়াটিয়া)
+                    {bi('উভয় (বাড়িওয়ালা ও ভাড়াটিয়া)', 'Both (Landlord & Tenant)')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setRole('landlord')}
-                    className={`p-3 rounded-xl border text-xs font-bold transition-all text-center ${
+                    className={`p-3 rounded-xl border text-xs font-bold transition-all text-center cursor-pointer ${
                       role === 'landlord'
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-500/20'
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    বাড়িওয়ালা (বাসা দেব)
+                    {bi('বাড়িওয়ালা (বাসা দেব)', 'Landlord (Post Homes)')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setRole('tenant')}
-                    className={`p-3 rounded-xl border text-xs font-bold transition-all text-center ${
+                    className={`p-3 rounded-xl border text-xs font-bold transition-all text-center cursor-pointer ${
                       role === 'tenant'
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-500/20'
                         : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    ভাড়াটিয়া (বাসা নেব)
+                    {bi('ভাড়াটিয়া (বাসা নেব)', 'Tenant (Find Homes)')}
                   </button>
                 </div>
               </div>
@@ -425,7 +435,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    সম্পূর্ণ নাম *
+                    {bi('সম্পূর্ণ নাম *', 'Full Name *')}
                   </label>
                   <input
                     type="text"
@@ -433,77 +443,77 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     onChange={(e) => setDisplayName(e.target.value)}
                     required
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                    placeholder="আপনার নাম"
+                    placeholder={bi('আপনার নাম', 'Your name')}
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    মোবাইল নম্বর
+                    {bi('মোবাইল নম্বর', 'Mobile Number')}
                   </label>
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                    placeholder="০১XXXXXXXXX"
+                    placeholder={bi('০১XXXXXXXXX', '01XXXXXXXXX')}
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    হোয়াটসঅ্যাপ নম্বর (WhatsApp)
+                    {bi('হোয়াটসঅ্যাপ নম্বর (WhatsApp)', 'WhatsApp Number')}
                   </label>
                   <input
                     type="tel"
                     value={whatsappNumber}
                     onChange={(e) => setWhatsappNumber(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                    placeholder="০১XXXXXXXXX"
+                    placeholder={bi('০১XXXXXXXXX', '01XXXXXXXXX')}
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    পেশা / পদবী
+                    {bi('পেশা / পদবী', 'Occupation / Title')}
                   </label>
                   <input
                     type="text"
                     value={occupation}
                     onChange={(e) => setOccupation(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                    placeholder="যেমন: সফটওয়্যার ইঞ্জিনিয়ার, ব্যবসায়ী, চাকরিজীবী"
+                    placeholder={bi('যেমন: সফটওয়্যার ইঞ্জিনিয়ার, ব্যবসায়ী, চাকরিজীবী', 'e.g. Software Engineer, Business, Employee')}
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    পছন্দের শহর
+                    {bi('পছন্দের শহর', 'Preferred City')}
                   </label>
                   <select
                     value={preferredCity}
                     onChange={(e) => setPreferredCity(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-white"
                   >
-                    <option value="ঢাকা">ঢাকা</option>
-                    <option value="চট্টগ্রাম">চট্টগ্রাম</option>
-                    <option value="সিলেট">সিলেট</option>
-                    <option value="রাজশাহী">রাজশাহী</option>
-                    <option value="খুলনা">খুলনা</option>
-                    <option value="বরিশাল">বরিশাল</option>
+                    <option value="ঢাকা">{bi('ঢাকা', 'Dhaka')}</option>
+                    <option value="চট্টগ্রাম">{bi('চট্টগ্রাম', 'Chattogram')}</option>
+                    <option value="সিলেট">{bi('সিলেট', 'Sylhet')}</option>
+                    <option value="রাজশাহী">{bi('রাজশাহী', 'Rajshahi')}</option>
+                    <option value="খুলনা">{bi('খুলনা', 'Khulna')}</option>
+                    <option value="বরিশাল">{bi('বরিশাল', 'Barishal')}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    জাতীয় পরিচয়পত্র নম্বর (NID - ঐচ্ছিক)
+                    {bi('জাতীয় পরিচয়পত্র নম্বর (NID - ঐচ্ছিক)', 'National ID (NID - Optional)')}
                   </label>
                   <input
                     type="text"
                     value={nidNumber}
                     onChange={(e) => setNidNumber(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                    placeholder="নিরাপত্তা যাচাইয়ের জন্য NID"
+                    placeholder={bi('নিরাপত্তা যাচাইয়ের জন্য NID', 'NID for security verification')}
                   />
                 </div>
               </div>
@@ -511,28 +521,28 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               {/* Address */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  বর্তমান ঠিকানা
+                  {bi('বর্তমান ঠিকানা', 'Current Address')}
                 </label>
                 <input
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="যেমন: বাড়ি # ১২, রোড # ৪, ব্লক # বি, মিরপুর, ঢাকা"
+                  placeholder={bi('যেমন: বাড়ি # ১২, রোড # ৪, ব্লক # বি, মিরপুর, ঢাকা', 'e.g. House #12, Road #4, Block B, Mirpur, Dhaka')}
                 />
               </div>
 
               {/* Bio / About */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  নিজের সম্পর্কে সংক্ষিপ্ত বিবরণ (Bio)
+                  {bi('নিজের সম্পর্কে সংক্ষিপ্ত বিবরণ (Bio)', 'Short Bio')}
                 </label>
                 <textarea
                   rows={2}
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
-                  placeholder="বাড়িওয়ালা বা ভাড়াটিয়াদের সাথে যোগাযোগের জন্য কিছু তথ্য..."
+                  placeholder={bi('বাড়িওয়ালা বা ভাড়াটিয়াদের সাথে যোগাযোগের জন্য কিছু তথ্য...', 'A few words for landlords or tenants...')}
                 />
               </div>
 
@@ -541,11 +551,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <div className="flex items-center space-x-2 pb-1 border-b border-slate-100">
                   <BellRing className="w-4 h-4 text-emerald-600" />
                   <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                    ইমেইল নোটিফিকেশন ও ডাইজেস্ট সেটিংস
+                    {bi('ইমেইল নোটিফিকেশন ও ডাইজেস্ট সেটিংস', 'Email Notification & Digest Settings')}
                   </span>
                 </div>
 
-                {/* 1. Daily Email Summary of New Inquiries (Requested Feature) */}
+                {/* 1. Daily Email Summary of New Inquiries */}
                 <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/80 via-teal-50/40 to-slate-50 border border-emerald-200 shadow-2xs space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start space-x-3">
@@ -555,18 +565,21 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <h4 className="text-xs sm:text-sm font-bold text-slate-900">
-                            বিজ্ঞাপনের দৈনিক ইমেইল সারসংক্ষেপ (Daily Inquiry Summary)
+                            {bi('বিজ্ঞাপনের দৈনিক ইমেইল সারসংক্ষেপ (Daily Inquiry Summary)', 'Daily Inquiry Email Summary')}
                           </h4>
                           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                             dailyEmailSummary 
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' 
                               : 'bg-slate-200 text-slate-600'
                           }`}>
-                            {dailyEmailSummary ? '✓ চালু আছে' : 'বন্ধ'}
+                            {dailyEmailSummary ? bi('✓ চালু আছে', '✓ Enabled') : bi('বন্ধ', 'Off')}
                           </span>
                         </div>
                         <p className="text-[11px] text-slate-600 leading-relaxed">
-                          আপনার বিজ্ঞাপনে আসা নতুন সকল ভাড়াটিয়ার আবেদনপত্র (Inquiries), যোগাযোগ নম্বর এবং ভিউ সংখ্যার একটি পূর্ণাঙ্গ দৈনিক সামারি প্রতিদিন আপনার গুগল ইমেইলে ({currentUser.email}) পাঠানো হবে।
+                          {bi(
+                            `আপনার বিজ্ঞাপনে আসা নতুন সকল ভাড়াটিয়ার আবেদনপত্র (Inquiries), যোগাযোগ নম্বর এবং ভিউ সংখ্যার একটি পূর্ণাঙ্গ দৈনিক সামারি প্রতিদিন আপনার গুগল ইমেইলে (${currentUser.email}) পাঠানো হবে।`,
+                            `A complete daily summary of new tenant inquiries, contact numbers, and listing view counts will be sent to your email (${currentUser.email}).`
+                          )}
                         </p>
                       </div>
                     </div>
@@ -587,7 +600,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   {dailyEmailSummary && (
                     <div className="text-[11px] bg-white/90 p-2.5 rounded-xl border border-emerald-100 text-emerald-900 flex items-center space-x-2 shadow-2xs">
                       <Sparkles className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                      <span>প্রতিদিন সকাল ৯:০০ টায় আপনার বিজ্ঞাপনে আসা নতুন আবেদনপত্রের সারসংক্ষেপ ইনবক্সে পাবেন।</span>
+                      <span>{bi('প্রতিদিন সকাল ৯:০০ টায় আপনার বিজ্ঞাপনে আসা নতুন আবেদনপত্রের সারসংক্ষেপ ইনবক্সে পাবেন।', 'Receive a daily digest of new inquiries in your inbox at 9:00 AM.')}</span>
                     </div>
                   )}
                 </div>
@@ -595,9 +608,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 {/* 2. Instant Inquiry Alert Toggle */}
                 <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
                   <div className="pr-4">
-                    <p className="text-xs font-bold text-slate-800">তাত্ক্ষণিক ইমেইল নোটিফিকেশন</p>
+                    <p className="text-xs font-bold text-slate-800">{bi('তাত্ক্ষণিক ইমেইল নোটিফিকেশন', 'Instant Email Notification')}</p>
                     <p className="text-[11px] text-slate-500">
-                      কোনো ভাড়াটিয়া নতুন বুকিং আবেদন পাঠালে সাথে সাথে ইমেইল এলার্ট পাবেন।
+                      {bi('কোনো ভাড়াটিয়া নতুন বুকিং আবেদন পাঠালে সাথে সাথে ইমেইল এলার্ট পাবেন।', 'Receive an immediate email alert whenever a tenant sends a booking inquiry.')}
                     </p>
                   </div>
                   <input
@@ -615,17 +628,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-2.5 border border-slate-200 text-slate-600 text-xs sm:text-sm font-semibold rounded-xl hover:bg-slate-50"
+                  className="px-4 py-2.5 border border-slate-200 text-slate-600 text-xs sm:text-sm font-semibold rounded-xl hover:bg-slate-50 cursor-pointer"
                 >
-                  বাতিল
+                  {bi('বাতিল', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs flex items-center space-x-2 disabled:opacity-50"
+                  className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold rounded-xl shadow-xs flex items-center space-x-2 disabled:opacity-50 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
-                  <span>{isSaving ? 'সংরক্ষণ হচ্ছে...' : 'পরিবর্তন সংরক্ষণ করুন'}</span>
+                  <span>{isSaving ? bi('সংরক্ষণ হচ্ছে...', 'Saving...') : bi('পরিবর্তন সংরক্ষণ করুন', 'Save Changes')}</span>
                 </button>
               </div>
             </form>
@@ -643,10 +656,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 >
                   <div className="flex items-center justify-between">
                     <Building className="w-5 h-5 text-emerald-600" />
-                    <span className="text-xl font-black text-emerald-700 font-mono">{userListingsCount}</span>
+                    <span className="text-xl font-black text-emerald-700 font-mono">{formatNumber(userListingsCount)}</span>
                   </div>
-                  <h4 className="font-bold text-xs sm:text-sm text-slate-900 mt-2">বিজ্ঞাপন</h4>
-                  <p className="text-[11px] text-slate-600 mt-0.5">বাসার তালিকা দেখুন</p>
+                  <h4 className="font-bold text-xs sm:text-sm text-slate-900 mt-2">{bi('বিজ্ঞাপন', 'Listings')}</h4>
+                  <p className="text-[11px] text-slate-600 mt-0.5">{bi('বাসার তালিকা দেখুন', 'View my properties')}</p>
                 </div>
 
                 <div 
@@ -658,10 +671,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 >
                   <div className="flex items-center justify-between">
                     <Eye className="w-5 h-5 text-blue-600" />
-                    <span className="text-xl font-black text-blue-700 font-mono">{totalViewsCount}</span>
+                    <span className="text-xl font-black text-blue-700 font-mono">{formatNumber(totalViewsCount)}</span>
                   </div>
-                  <h4 className="font-bold text-xs sm:text-sm text-slate-900 mt-2">মোট ভিউয়ার্স</h4>
-                  <p className="text-[11px] text-slate-600 mt-0.5">অ্যানালিটিক্স দেখুন</p>
+                  <h4 className="font-bold text-xs sm:text-sm text-slate-900 mt-2">{bi('মোট ভিউয়ার্স', 'Total Viewers')}</h4>
+                  <p className="text-[11px] text-slate-600 mt-0.5">{bi('অ্যানালিটিক্স দেখুন', 'View analytics')}</p>
                 </div>
 
                 <div 
@@ -673,32 +686,32 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 >
                   <div className="flex items-center justify-between">
                     <Send className="w-5 h-5 text-teal-600" />
-                    <span className="text-xl font-black text-teal-700 font-mono">{userInquiriesCount}</span>
+                    <span className="text-xl font-black text-teal-700 font-mono">{formatNumber(userInquiriesCount)}</span>
                   </div>
-                  <h4 className="font-bold text-xs sm:text-sm text-slate-900 mt-2">আবেদনপত্র</h4>
-                  <p className="text-[11px] text-slate-600 mt-0.5">বার্তা ও আবেদন</p>
+                  <h4 className="font-bold text-xs sm:text-sm text-slate-900 mt-2">{bi('আবেদনপত্র', 'Inquiries')}</h4>
+                  <p className="text-[11px] text-slate-600 mt-0.5">{bi('বার্তা ও আবেদন', 'Messages & bookings')}</p>
                 </div>
               </div>
 
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200">
                 <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  একাউন্ট নিরাপত্তা ও অবস্থা
+                  {bi('একাউন্ট নিরাপত্তা ও অবস্থা', 'Account Security & Status')}
                 </h4>
                 <div className="space-y-2 text-xs text-slate-600">
                   <div className="flex items-center justify-between py-1.5 border-b border-slate-200/60">
-                    <span>গুগল প্রমাণীকরণ (Google Auth):</span>
+                    <span>{bi('গুগল প্রমাণীকরণ (Google Auth):', 'Google Authentication:')}</span>
                     <span className="text-emerald-700 font-bold flex items-center">
-                      <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" /> সক্রিয়
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" /> {bi('সক্রিয়', 'Active')}
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-1.5 border-b border-slate-200/60">
-                    <span>ফায়ারস্টোর ডাটাবেস সিঙ্ক:</span>
+                    <span>{bi('ফায়ারস্টোর ডাটাবেস সিঙ্ক:', 'Firestore Cloud Sync:')}</span>
                     <span className="text-emerald-700 font-bold flex items-center">
-                      <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" /> সংযুক্ত (Cloud Sync)
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" /> {bi('সংযুক্ত (Cloud Sync)', 'Connected')}
                     </span>
                   </div>
                   <div className="flex items-center justify-between py-1.5">
-                    <span>ইউনিক ইউজার আইডি (UID):</span>
+                    <span>{bi('ইউনিক ইউজার আইডি (UID):', 'Unique User ID (UID):')}</span>
                     <span className="font-mono text-slate-800 text-[11px] truncate max-w-[180px]">
                       {currentUser.uid}
                     </span>
@@ -715,14 +728,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2 text-slate-800 font-bold text-sm">
                     <ArrowRightLeft className="w-5 h-5 text-emerald-600" />
-                    <span>মাল্টি অ্যাকাউন্ট কন্ট্রোল (Multi-Account Switch)</span>
+                    <span>{bi('মাল্টি অ্যাকাউন্ট কন্ট্রোল (Multi-Account Switch)', 'Multi-Account Control')}</span>
                   </div>
                   <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-                    সক্রিয়
+                    {bi('সক্রিয়', 'Active')}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  আপনার কি একাধিক গুগল একাউন্ট রয়েছে (যেমন বাড়িওয়ালা ও ব্যক্তিগত)? খুব সহজেই একটি ক্লিক করেই অন্য গুগল একাউন্টে পরিবর্তন করতে পারবেন।
+                  {bi(
+                    'আপনার কি একাধিক গুগল একাউন্ট রয়েছে (যেমন বাড়িওয়ালা ও ব্যক্তিগত)? খুব সহজেই একটি ক্লিক করেই অন্য গুগল একাউন্টে পরিবর্তন করতে পারবেন।',
+                    'Have multiple Google accounts (e.g. landlord and personal)? Switch cleanly between Google accounts in a single click.'
+                  )}
                 </p>
                 {onOpenMultiAccount && (
                   <button
@@ -731,10 +747,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       onClose();
                       onOpenMultiAccount();
                     }}
-                    className="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-xs"
+                    className="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-xs cursor-pointer"
                   >
                     <ArrowRightLeft className="w-4 h-4" />
-                    <span>অন্য গুগল অ্যাকাউন্টে সুইচ করুন</span>
+                    <span>{bi('অন্য গুগল অ্যাকাউন্টে সুইচ করুন', 'Switch Google Account')}</span>
                   </button>
                 )}
               </div>
@@ -744,14 +760,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2 text-slate-800 font-bold text-sm">
                     <Users className="w-5 h-5 text-teal-600" />
-                    <span>Google Contacts ইন্টিগ্রেশন (People API)</span>
+                    <span>{bi('Google Contacts ইন্টিগ্রেশন (People API)', 'Google Contacts Integration (People API)')}</span>
                   </div>
                   <span className="text-[10px] font-bold bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full">
-                    সংযুক্ত
+                    {bi('সংযুক্ত', 'Connected')}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  আপনার Google Contacts-এর সাথে সরাসরি সংযুক্ত। ভাড়াটিয়াদের আবেদনের নম্বর বা বাড়িওয়ালাদের ফোন নম্বর সরাসরি আপনার ফোনে সেভ করুন এবং পরিচালনা করুন।
+                  {bi(
+                    'আপনার Google Contacts-এর সাথে সরাসরি সংযুক্ত। ভাড়াটিয়াদের আবেদনের নম্বর বা বাড়িওয়ালাদের ফোন নম্বর সরাসরি আপনার ফোনে সেভ করুন এবং পরিচালনা করুন।',
+                    'Connected directly to your Google Contacts. Save and manage tenant or landlord phone numbers seamlessly.'
+                  )}
                 </p>
                 {onOpenContacts && (
                   <button
@@ -760,10 +779,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       onClose();
                       onOpenContacts();
                     }}
-                    className="w-full sm:w-auto px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-xs"
+                    className="w-full sm:w-auto px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-xs cursor-pointer"
                   >
                     <Users className="w-4 h-4" />
-                    <span>Google Contacts তালিকা খুলুন</span>
+                    <span>{bi('Google Contacts তালিকা খুলুন', 'Open Google Contacts')}</span>
                   </button>
                 )}
               </div>
@@ -773,14 +792,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2 font-bold text-sm text-white">
                     <Smartphone className="w-5 h-5 text-emerald-400" />
-                    <span>Android APK রিলিজ ও মোবাইল অ্যাপ সেন্টার</span>
+                    <span>{bi('Android APK রিলিজ ও মোবাইল অ্যাপ সেন্টার', 'Android APK Release & Mobile App Center')}</span>
                   </div>
                   <span className="text-[10px] font-bold bg-emerald-500/30 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-400/30">
                     GitHub CI/CD
                   </span>
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  আমাদের অ্যাপটি সম্পূর্ণ মোবাইল ফ্রেন্ডলি। GitHub Actions এর মাধ্যমে স্বয়ংক্রিয়ভাবে Android APK বিল্ড ও রিলিজ তৈরি করা হয়, যা সরাসরি ফোনে ইনস্টল করে ব্যবহার করা যায়।
+                  {bi(
+                    'আমাদের অ্যাপটি সম্পূর্ণ মোবাইল ফ্রেন্ডলি। GitHub Actions এর মাধ্যমে স্বয়ংক্রিয়ভাবে Android APK বিল্ড ও রিলিজ তৈরি করা হয়, যা সরাসরি ফোনে ইনস্টল করে ব্যবহার করা যায়।',
+                    'The app is fully mobile-ready. Automated Android APK builds are generated via GitHub Actions for direct phone installation.'
+                  )}
                 </p>
                 {onOpenApkGuide && (
                   <button
@@ -789,10 +811,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       onClose();
                       onOpenApkGuide();
                     }}
-                    className="w-full sm:w-auto px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-xs"
+                    className="w-full sm:w-auto px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl transition-colors flex items-center justify-center space-x-2 shadow-xs cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
-                    <span>APK রিলিজ ও মোবাইল ইনস্টল গাইড দেখুন</span>
+                    <span>{bi('APK রিলিজ ও মোবাইল ইনস্টল গাইড দেখুন', 'View APK Release & Install Guide')}</span>
                   </button>
                 )}
               </div>
@@ -800,25 +822,27 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
                 <div className="flex items-center space-x-2 text-slate-800 font-bold text-sm">
                   <Shield className="w-5 h-5 text-emerald-600" />
-                  <span>একাউন্টের নিরাপত্তা ও প্রমাণীকরণ</span>
+                  <span>{bi('একাউন্টের নিরাপত্তা ও প্রমাণীকরণ', 'Account Security & Authentication')}</span>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  আপনার একাউন্টটি সুরক্ষিত Google OAuth এবং Firebase Security Rules দ্বারা সংরক্ষিত।
-                  আপনার নিজস্ব বিজ্ঞাপন এবং আবেদন শুধুমাত্র আপনি সম্পাদন বা মুছে ফেলতে পারেন।
+                  {bi(
+                    'আপনার একাউন্টটি সুরক্ষিত Google OAuth এবং Firebase Security Rules দ্বারা সংরক্ষিত। আপনার নিজস্ব বিজ্ঞাপন এবং আবেদন শুধুমাত্র আপনি সম্পাদন বা মুছে ফেলতে পারেন।',
+                    'Your account is protected by Google OAuth and Firebase Security Rules. Only you can edit or delete your own listings and inquiries.'
+                  )}
                 </p>
               </div>
 
               <div className="p-4 border border-rose-100 bg-rose-50/50 rounded-2xl flex items-center justify-between">
                 <div>
-                  <h5 className="font-bold text-xs text-rose-900">লগআউট করুন</h5>
-                  <p className="text-[11px] text-rose-700">বর্তমান ডিভাইস থেকে আপনার একাউন্টটি সাইন আউট করুন</p>
+                  <h5 className="font-bold text-xs text-rose-900">{bi('লগআউট করুন', 'Sign Out')}</h5>
+                  <p className="text-[11px] text-rose-700">{bi('বর্তমান ডিভাইস থেকে আপনার একাউন্টটি সাইন আউট করুন', 'Sign out from your account on this device')}</p>
                 </div>
                 <button
                   onClick={handleSignOut}
-                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center space-x-1.5"
+                  className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition-colors flex items-center space-x-1.5 cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span>সাইন আউট</span>
+                  <span>{bi('সাইন আউট', 'Sign Out')}</span>
                 </button>
               </div>
             </div>

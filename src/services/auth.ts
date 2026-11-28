@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth';
 import { auth } from './firebase';
 import { SavedGoogleAccount } from '../types';
+import { getStoredLanguage } from '../context/LanguageContext';
 
 export { auth };
 
@@ -84,7 +85,11 @@ export const saveGoogleAccountToHistory = (
     const updated: SavedGoogleAccount = {
       uid: user.uid,
       email: user.email || '',
-      displayName: extra?.displayName || user.displayName || user.email?.split('@')[0] || 'ব্যবহারকারী',
+      displayName:
+        extra?.displayName ||
+        user.displayName ||
+        user.email?.split('@')[0] ||
+        (getStoredLanguage() === 'en' ? 'User' : 'ব্যবহারকারী'),
       photoURL: user.photoURL || undefined,
       role: extra?.role || 'both',
       phone: extra?.phone,
@@ -200,10 +205,13 @@ export const googleSignIn = async (
     if (errorCode === 'auth/popup-blocked' || errorCode === 'auth/operation-not-supported-in-this-environment') {
       console.warn('Google sign-in popup was blocked by browser:', errorCode);
       if (typeof window !== 'undefined') {
+        const isEn = getStoredLanguage() === 'en';
         window.dispatchEvent(new CustomEvent('auth-mobile-notice', {
           detail: {
             type: 'popup-blocked',
-            message: 'ব্রাউজারে পপআপ ব্লক রয়েছে। Pop-ups এলাও করুন অথবা "Redirect লগইন" ব্যবহার করুন।'
+            message: isEn
+              ? 'Pop-ups are blocked by your browser. Please allow pop-ups or use "Redirect Sign-In".'
+              : 'ব্রাউজারে পপআপ ব্লক রয়েছে। Pop-ups এলাও করুন অথবা "Redirect লগইন" ব্যবহার করুন।'
           }
         }));
       }
@@ -212,14 +220,15 @@ export const googleSignIn = async (
 
     console.warn('Google sign in warning:', errorCode, errorMessage);
     if (typeof window !== 'undefined' && errorMessage) {
+      const isEn = getStoredLanguage() === 'en';
       window.dispatchEvent(new CustomEvent('auth-mobile-notice', {
         detail: {
           type: 'auth-error',
           message: errorCode === 'auth/network-request-failed'
-            ? 'ইন্টারনেট সংযোগ চেক করুন এবং পুনরায় চেষ্টা করুন।'
+            ? (isEn ? 'Please check your internet connection and try again.' : 'ইন্টারনেট সংযোগ চেক করুন এবং পুনরায় চেষ্টা করুন।')
             : errorCode === 'auth/unauthorized-domain'
-              ? 'এই ডোমেইনটি Firebase Auth-এ অনুমোদিত নয়।'
-              : 'লগইন করতে সমস্যা হচ্ছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'
+              ? (isEn ? 'This domain is not authorized in Firebase Auth.' : 'এই ডোমেইনটি Firebase Auth-এ অনুমোদিত নয়।')
+              : (isEn ? 'Unable to sign in right now. Please try again.' : 'লগইন করতে সমস্যা হচ্ছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।')
         }
       }));
     }

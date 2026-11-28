@@ -9,6 +9,7 @@ import {
   getSavedGoogleAccounts
 } from '../services/auth';
 import { SavedGoogleAccount } from '../types';
+import { useLanguage } from '../context/LanguageContext';
 
 interface GoogleLoginModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
   onClose,
   onLoginSuccess
 }) => {
+  const { bi, formatNumber } = useLanguage();
   const [savedAccounts, setSavedAccounts] = useState<SavedGoogleAccount[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
@@ -69,7 +71,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
         onClose();
       }
     } catch {
-      setNotice('লগইন করতে সমস্যা হয়েছে। নিচের Redirect বাটনে ক্লিক করে চেষ্টা করুন।');
+      setNotice(bi('লগইন করতে সমস্যা হয়েছে। নিচের Redirect বাটনে ক্লিক করে চেষ্টা করুন।', 'Sign-in failed. Please try the Redirect option below.'));
     } finally {
       setIsLoading(false);
     }
@@ -82,7 +84,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
       await googleSignInWithRedirect();
     } catch {
       setIsRedirecting(false);
-      setNotice('Redirect লগইন শুরু করতে সমস্যা হয়েছে। অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন।');
+      setNotice(bi('Redirect লগইন শুরু করতে সমস্যা হয়েছে। অনুগ্রহ করে ইন্টারনেট সংযোগ পরীক্ষা করুন।', 'Could not start Redirect sign-in. Please check your internet connection.'));
     }
   };
 
@@ -103,7 +105,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
             id="btn-close-google-login-modal"
             type="button"
             onClick={onClose}
-            aria-label="লগইন মডাল বন্ধ করুন"
+            aria-label={bi('লগইন মডাল বন্ধ করুন', 'Close login modal')}
             className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -113,7 +115,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
             <div className="w-13 h-13 rounded-2xl bg-white p-1 shadow-lg shrink-0">
               <img
                 src="/logo.jpg"
-                alt="বাসা বাড়ি ভাড়া"
+                alt={bi('বাসা বাড়ি ভাড়া', 'House Rental BD')}
                 className="w-full h-full object-cover rounded-xl"
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = '/favicon.svg';
@@ -123,10 +125,10 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
             <div>
               <div className="inline-flex items-center space-x-1.5 text-[11px] bg-emerald-500/25 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-400/30 font-semibold mb-1">
                 <ShieldCheck className="w-3 h-3" />
-                <span>সকল Google একাউন্ট সাপোর্টেড</span>
+                <span>{bi('সকল Google একাউন্ট সাপোর্টেড', 'All Google Accounts Supported')}</span>
               </div>
               <h2 className="text-lg sm:text-xl font-bold text-white leading-snug">
-                সহজে গুগল দিয়ে লগইন করুন
+                {bi('সহজে গুগল দিয়ে লগইন করুন', 'Easy Sign-In with Google')}
               </h2>
             </div>
           </div>
@@ -160,17 +162,18 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
                 </div>
                 <div className="text-left">
                   <div className="font-bold text-sm text-slate-900 group-hover:text-emerald-800">
-                    {isLoading ? 'Google একাউন্ট খোলা হচ্ছে...' : 'যেকোনো Google একাউন্ট দিয়ে লগইন'}
+                    {isLoading
+                      ? bi('Google একাউন্ট খোলা হচ্ছে...', 'Opening Google Account...')
+                      : bi('যেকোনো Google একাউন্ট দিয়ে লগইন', 'Sign in with any Google Account')}
                   </div>
                   <div className="text-[11px] text-slate-500">
-                    যেকোনো Gmail বা Google Workspace একাউন্ট বেছে নিন
+                    {bi('যেকোনো Gmail বা Google Workspace একাউন্ট বেছে নিন', 'Choose any Gmail or Google Workspace account')}
                   </div>
                 </div>
               </div>
               <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all shrink-0" />
             </button>
 
-            {/* Mobile / Popup-Blocked Redirect Fallback */}
             <button
               id="btn-redirect-google-login"
               type="button"
@@ -181,8 +184,8 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
               <Smartphone className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
               <span>
                 {isRedirecting
-                  ? 'Google পেজে নেওয়া হচ্ছে...'
-                  : 'পপআপ ব্লক হলে: মোবাইল Redirect দিয়ে লগইন করুন'}
+                  ? bi('Google পেজে নেওয়া হচ্ছে...', 'Redirecting to Google...')
+                  : bi('পপআপ ব্লক হলে: মোবাইল Redirect দিয়ে লগইন করুন', 'If popup is blocked: Sign in via Mobile Redirect')}
               </span>
             </button>
           </div>
@@ -191,8 +194,15 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
           {savedAccounts.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                <span>আগে লগইন করা একাউন্ট ({savedAccounts.length})</span>
-                <span className="text-emerald-700 font-medium normal-case">১-ট্যাপে প্রবেশ</span>
+                <span>
+                  {bi(
+                    `আগে লগইন করা একাউন্ট (${formatNumber(savedAccounts.length)})`,
+                    `Previously Used Accounts (${formatNumber(savedAccounts.length)})`
+                  )}
+                </span>
+                <span className="text-emerald-700 font-medium normal-case">
+                  {bi('১-ট্যাপে প্রবেশ', '1-Tap Sign In')}
+                </span>
               </div>
 
               <div className="space-y-2 max-h-44 overflow-y-auto pr-0.5">
@@ -222,7 +232,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
                       </div>
                     </div>
                     <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100/80 px-2.5 py-1 rounded-lg shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                      প্রবেশ করুন
+                      {bi('প্রবেশ করুন', 'Sign In')}
                     </span>
                   </button>
                 ))}
@@ -234,24 +244,24 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
           <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
             <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-800">
               <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-              <span>নিরাপদ ও ঝামেলামুক্ত গুগল লগইন</span>
+              <span>{bi('নিরাপদ ও ঝামেলামুক্ত গুগল লগইন', 'Safe & Seamless Google Login')}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-slate-600">
               <div className="flex items-center space-x-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>যেকোনো @gmail.com গ্রহণযোগ্য</span>
+                <span>{bi('যেকোনো @gmail.com গ্রহণযোগ্য', 'Any @gmail.com supported')}</span>
               </div>
               <div className="flex items-center space-x-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>বাড়িওয়ালা ও ভাড়াটিয়া উভয় সুবিধা</span>
+                <span>{bi('বাড়িওয়ালা ও ভাড়াটিয়া উভয় সুবিধা', 'For both Landlords & Tenants')}</span>
               </div>
               <div className="flex items-center space-x-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>একাধিক একাউন্ট অদলবদল সুবিধা</span>
+                <span>{bi('একাধিক একাউন্ট অদলবদল সুবিধা', 'Multi-account switching')}</span>
               </div>
               <div className="flex items-center space-x-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>পাসওয়ার্ড মনে রাখার ঝামেলা নেই</span>
+                <span>{bi('পাসওয়ার্ড মনে রাখার ঝামেলা নেই', 'No password hassle')}</span>
               </div>
             </div>
           </div>
@@ -266,7 +276,7 @@ export const GoogleLoginModal: React.FC<GoogleLoginModalProps> = ({
               onClick={onClose}
               className="text-slate-500 hover:text-slate-800 font-semibold cursor-pointer"
             >
-              লগইন ছাড়াই দেখুন
+              {bi('লগইন ছাড়াই দেখুন', 'Browse without login')}
             </button>
           </div>
         </div>

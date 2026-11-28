@@ -1,4 +1,5 @@
 import { GoogleContactItem } from '../types';
+import { getStoredLanguage } from '../context/LanguageContext';
 
 const CONTACTS_CACHE_KEY = 'bd_house_rental_google_contacts_cache_v1';
 
@@ -36,8 +37,13 @@ export const setCachedContacts = (contacts: GoogleContactItem[]): void => {
  * Fetch contacts from Google People API
  */
 export const fetchGoogleContacts = async (accessToken: string): Promise<GoogleContactItem[]> => {
+  const isEn = getStoredLanguage() === 'en';
   if (!accessToken) {
-    throw new Error('Google Access Token পাওয়া যায়নি। অনুগ্রহ করে পুনরায় লগইন করুন।');
+    throw new Error(
+      isEn
+        ? 'Google Access Token not found. Please sign in again.'
+        : 'Google Access Token পাওয়া যায়নি। অনুগ্রহ করে পুনরায় লগইন করুন।'
+    );
   }
 
   const url = 'https://people.googleapis.com/v1/people/me/connections?personFields=names,emailAddresses,phoneNumbers,photos,biographies,organizations&pageSize=100&sortOrder=LAST_MODIFIED_DESCENDING';
@@ -53,7 +59,11 @@ export const fetchGoogleContacts = async (accessToken: string): Promise<GoogleCo
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
     const message = errorData?.error?.message || `HTTP error ${res.status}`;
-    throw new Error(`গুগল কন্টাক্টস লোড করা সম্ভব হয়নি: ${message}`);
+    throw new Error(
+      isEn
+        ? `Could not load Google Contacts: ${message}`
+        : `গুগল কন্টাক্টস লোড করা সম্ভব হয়নি: ${message}`
+    );
   }
 
   const data = await res.json();
@@ -71,7 +81,7 @@ export const fetchGoogleContacts = async (accessToken: string): Promise<GoogleCo
     return {
       resourceName: c.resourceName,
       etag: c.etag,
-      name: primaryName?.displayName || primaryName?.givenName || primaryEmail || 'নামহীন কন্টাক্ট',
+      name: primaryName?.displayName || primaryName?.givenName || primaryEmail || (isEn ? 'Unnamed Contact' : 'নামহীন কন্টাক্ট'),
       givenName: primaryName?.givenName || '',
       familyName: primaryName?.familyName || '',
       email: primaryEmail,
@@ -103,8 +113,9 @@ export const createGoogleContact = async (
     jobTitle?: string;
   }
 ): Promise<GoogleContactItem> => {
+  const isEn = getStoredLanguage() === 'en';
   if (!accessToken) {
-    throw new Error('Google Access Token পাওয়া যায়নি।');
+    throw new Error(isEn ? 'Google Access Token not found.' : 'Google Access Token পাওয়া যায়নি।');
   }
 
   const payload: any = {
@@ -131,7 +142,7 @@ export const createGoogleContact = async (
   if (contact.organization?.trim() || contact.jobTitle?.trim()) {
     payload.organizations = [
       {
-        name: contact.organization?.trim() || 'বাসা বাড়ি ভাড়া',
+        name: contact.organization?.trim() || (isEn ? 'House Rental BD' : 'বাসা বাড়ি ভাড়া'),
         title: contact.jobTitle?.trim() || ''
       }
     ];
@@ -150,7 +161,7 @@ export const createGoogleContact = async (
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
     const message = errorData?.error?.message || `HTTP error ${res.status}`;
-    throw new Error(`কন্টাক্ট সেভ করতে সমস্যা হয়েছে: ${message}`);
+    throw new Error(isEn ? `Failed to save contact: ${message}` : `কন্টাক্ট সেভ করতে সমস্যা হয়েছে: ${message}`);
   }
 
   const data = await res.json();
@@ -184,8 +195,9 @@ export const deleteGoogleContact = async (
   accessToken: string,
   resourceName: string
 ): Promise<boolean> => {
+  const isEn = getStoredLanguage() === 'en';
   if (!accessToken) {
-    throw new Error('Google Access Token পাওয়া যায়নি।');
+    throw new Error(isEn ? 'Google Access Token not found.' : 'Google Access Token পাওয়া যায়নি।');
   }
 
   const res = await fetch(`https://people.googleapis.com/v1/${resourceName}:deleteContact`, {
@@ -198,7 +210,7 @@ export const deleteGoogleContact = async (
   if (!res.ok && res.status !== 404) {
     const errorData = await res.json().catch(() => ({}));
     const message = errorData?.error?.message || `HTTP error ${res.status}`;
-    throw new Error(`কন্টাক্ট ডিলিট করতে সমস্যা হয়েছে: ${message}`);
+    throw new Error(isEn ? `Failed to delete contact: ${message}` : `কন্টাক্ট ডিলিট করতে সমস্যা হয়েছে: ${message}`);
   }
 
   // Remove from cache

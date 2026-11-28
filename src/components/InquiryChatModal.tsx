@@ -10,6 +10,7 @@ import {
   X, Send, MessageCircle, Phone, Calendar, User as UserIcon,
   ShieldCheck, Loader2, AlertCircle, Sparkles, Home
 } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 interface InquiryChatModalProps {
   inquiry: RentalInquiry | null;
@@ -22,18 +23,32 @@ interface InquiryChatModalProps {
   onMessageSent?: (inquiry: RentalInquiry, message: ChatMessage) => void;
 }
 
-const QUICK_REPLIES_LANDLORD = [
+const QUICK_REPLIES_LANDLORD_BN = [
   'বাসাটি দেখার জন্য কবে আসতে পারবেন?',
   'হ্যাঁ, বাসাটি এখনো ভাড়ার জন্য খালি আছে।',
   'অনুগ্রহ করে বিকেল ৪টার পর ফোনে যোগাযোগ করুন।',
   'আপনার পরিবারের তথ্য ও পেশার জন্য ধন্যবাদ।'
 ];
 
-const QUICK_REPLIES_TENANT = [
+const QUICK_REPLIES_LANDLORD_EN = [
+  'When would you like to visit the property?',
+  'Yes, this apartment is still available for rent.',
+  'Please call me after 4:00 PM for details.',
+  'Thank you for sharing your family and job details.'
+];
+
+const QUICK_REPLIES_TENANT_BN = [
   'আসসালামু আলাইকুম, বাসাটি কি এখনো খালি আছে?',
   'আমি আগামীকাল বাসাটি সরাসরি দেখতে আসতে চাই।',
   'সার্ভিস চার্জ ও গ্যাস বিল সম্পর্কে একটু জানাবেন?',
   'ধন্যবাদ, আমি আপনার নম্বরে কল করছি।'
+];
+
+const QUICK_REPLIES_TENANT_EN = [
+  'Hello, is this house still available?',
+  'I would like to visit and inspect the flat tomorrow.',
+  'Could you clarify the service charge and gas utility details?',
+  'Thank you, I will give you a call shortly.'
 ];
 
 export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
@@ -46,13 +61,14 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
   onOpenSignInModal,
   onMessageSent
 }) => {
+  const { bi, isBn, formatDate } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSending, setIsSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const resolvedLandlordName = listingLandlordName || inquiry?.landlordName || 'বাড়িওয়ালা';
+  const resolvedLandlordName = listingLandlordName || inquiry?.landlordName || bi('বাড়িওয়ালা', 'Landlord');
   const resolvedLandlordEmail = listingLandlordEmail || inquiry?.landlordEmail;
 
   const detectInitialRole = (): 'landlord' | 'tenant' => {
@@ -88,7 +104,6 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
     setIsLoading(true);
     setErrorMsg(null);
 
-    // Ensure the inquiry document exists in Firestore so subcollection operations stay consistent
     ensureInquiryInFirestore(inquiry).catch((err) => {
       console.warn('Parent inquiry sync note:', err);
     });
@@ -101,7 +116,12 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
       },
       (err) => {
         console.warn('Chat listener warning:', err);
-        setErrorMsg('রিয়েল-টাইম মেসেজ লোড করতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।');
+        setErrorMsg(
+          bi(
+            'রিয়েল-টাইম মেসেজ লোড করতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ পরীক্ষা করুন।',
+            'Unable to load live messages. Please check your connection.'
+          )
+        );
         setIsLoading(false);
       }
     );
@@ -125,16 +145,16 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
       ) {
         return userProfile?.displayName || currentUser.displayName || inquiry.tenantName;
       }
-      return inquiry.tenantName || userProfile?.displayName || currentUser?.displayName || 'ভাড়াটিয়া';
+      return inquiry.tenantName || userProfile?.displayName || currentUser?.displayName || bi('ভাড়াটিয়া', 'Tenant');
     }
-    return userProfile?.displayName || currentUser?.displayName || resolvedLandlordName || 'বাড়িওয়ালা';
+    return userProfile?.displayName || currentUser?.displayName || resolvedLandlordName || bi('বাড়িওয়ালা', 'Landlord');
   };
 
   const handleSendMessage = async (textToSend?: string) => {
     const cleanText = (textToSend ?? inputText).trim();
     if (!cleanText || isSending) return;
     if (cleanText.length > 2000) {
-      setErrorMsg('বার্তা সর্বোচ্চ ২০০০ অক্ষরের মধ্যে হতে হবে।');
+      setErrorMsg(bi('বার্তা সর্বোচ্চ ২০০০ অক্ষরের মধ্যে হতে হবে।', 'Message must be 2,000 characters or fewer.'));
       return;
     }
 
@@ -159,7 +179,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
       onMessageSent?.(inquiry, newMessage);
     } catch (err) {
       console.error('Failed to send chat message:', err);
-      setErrorMsg('বার্তা পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      setErrorMsg(bi('বার্তা পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।', 'Failed to send message. Please try again.'));
       if (!textToSend) setInputText(cleanText);
     } finally {
       setIsSending(false);
@@ -173,7 +193,14 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
     }
   };
 
-  const quickReplies = activeRole === 'landlord' ? QUICK_REPLIES_LANDLORD : QUICK_REPLIES_TENANT;
+  const quickReplies =
+    activeRole === 'landlord'
+      ? isBn
+        ? QUICK_REPLIES_LANDLORD_BN
+        : QUICK_REPLIES_LANDLORD_EN
+      : isBn
+        ? QUICK_REPLIES_TENANT_BN
+        : QUICK_REPLIES_TENANT_EN;
 
   return (
     <div
@@ -199,7 +226,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
                 </h2>
                 <span className="inline-flex items-center space-x-1 text-[10px] bg-emerald-500/25 text-emerald-200 px-2 py-0.5 rounded-full border border-emerald-400/30 shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>লাইভ চ্যাট</span>
+                  <span>{bi('লাইভ চ্যাট', 'Live Chat')}</span>
                 </span>
               </div>
               <p className="text-[11px] text-slate-300 truncate flex items-center space-x-1.5 mt-0.5">
@@ -212,7 +239,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
           <div className="flex items-center space-x-1.5 shrink-0">
             <a
               href={`tel:${inquiry.tenantPhone}`}
-              title={`কল করুন: ${inquiry.tenantPhone}`}
+              title={`${bi('কল করুন:', 'Call:')} ${inquiry.tenantPhone}`}
               className="p-2 rounded-xl bg-white/10 hover:bg-emerald-500/30 text-white transition-colors"
             >
               <Phone className="w-4 h-4 text-emerald-300" />
@@ -221,7 +248,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
               id="btn-close-inquiry-chat"
               type="button"
               onClick={onClose}
-              aria-label="চ্যাট বন্ধ করুন"
+              aria-label={bi('চ্যাট বন্ধ করুন', 'Close chat')}
               className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -232,7 +259,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
         {/* Role & Identity Sub-bar */}
         <div className="bg-slate-50 border-b border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
           <div className="flex items-center space-x-2">
-            <span className="text-[11px] font-semibold text-slate-500">আপনার ভূমিকা:</span>
+            <span className="text-[11px] font-semibold text-slate-500">{bi('আপনার ভূমিকা:', 'Your role:')}</span>
             <div className="inline-flex rounded-xl bg-slate-200/80 p-0.5">
               <button
                 id="btn-chat-role-landlord"
@@ -244,7 +271,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                বাড়িওয়ালা
+                {bi('বাড়িওয়ালা', 'Landlord')}
               </button>
               <button
                 id="btn-chat-role-tenant"
@@ -256,7 +283,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                ভাড়াটিয়া
+                {bi('ভাড়াটিয়া', 'Tenant')}
               </button>
             </div>
           </div>
@@ -273,7 +300,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
                 onClick={onOpenSignInModal}
                 className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 underline underline-offset-2 cursor-pointer"
               >
-                Google লগইন করে চ্যাট করুন
+                {bi('Google লগইন করে চ্যাট করুন', 'Sign in with Google to chat')}
               </button>
             )
           )}
@@ -286,11 +313,11 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
               <span className="font-bold text-emerald-800 flex items-center space-x-1">
                 <UserIcon className="w-3.5 h-3.5 text-emerald-600" />
-                <span>মূল আবেদনপত্র ({inquiry.tenantName})</span>
+                <span>{bi('মূল আবেদনপত্র', 'Original Inquiry')} ({inquiry.tenantName})</span>
               </span>
               <span className="flex items-center space-x-1">
                 <Calendar className="w-3 h-3 text-slate-400" />
-                <span>উঠতে চান: {inquiry.proposedMoveInDate}</span>
+                <span>{bi('উঠতে চান:', 'Move-in:')} {inquiry.proposedMoveInDate}</span>
               </span>
             </div>
             <p className="text-xs text-slate-700 bg-emerald-50/60 p-2.5 rounded-xl border-l-2 border-emerald-500">
@@ -308,23 +335,26 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-12 text-slate-400 space-y-2">
               <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
-              <span className="text-xs">কথোপকথন লোড হচ্ছে...</span>
+              <span className="text-xs">{bi('কথোপকথন লোড হচ্ছে...', 'Loading conversation...')}</span>
             </div>
           ) : messages.length === 0 ? (
             <div className="text-center py-10 px-4">
               <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">
                 <Sparkles className="w-5 h-5" />
               </div>
-              <p className="text-sm font-bold text-slate-700">এখনো কোনো মেসেজ আদান-প্রদান হয়নি</p>
+              <p className="text-sm font-bold text-slate-700">{bi('এখনো কোনো মেসেজ আদান-প্রদান হয়নি', 'No messages yet')}</p>
               <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                নিচের বক্সে লিখে অথবা দ্রুত উত্তর ব্যবহার করে সরাসরি রিয়েল-টাইম কথোপকথন শুরু করুন।
+                {bi(
+                  'নিচের বক্সে লিখে অথবা দ্রুত উত্তর ব্যবহার করে সরাসরি রিয়েল-টাইম কথোপকথন শুরু করুন।',
+                  'Type below or tap a quick reply to start a real-time conversation.'
+                )}
               </p>
             </div>
           ) : (
             <div className="space-y-3">
               {messages.map((msg) => {
                 const isMine = msg.senderRole === activeRole;
-                const timeLabel = new Date(msg.createdAt).toLocaleTimeString('bn-BD', {
+                const timeLabel = formatDate(msg.createdAt, {
                   hour: '2-digit',
                   minute: '2-digit'
                 });
@@ -343,7 +373,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
                             : 'bg-teal-100 text-teal-800'
                         }`}
                       >
-                        {msg.senderRole === 'landlord' ? 'বাড়িওয়ালা' : 'ভাড়াটিয়া'}
+                        {msg.senderRole === 'landlord' ? bi('বাড়িওয়ালা', 'Landlord') : bi('ভাড়াটিয়া', 'Tenant')}
                       </span>
                       <span className="text-[10px] text-slate-400">{timeLabel}</span>
                     </div>
@@ -389,7 +419,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="আপনার বার্তা লিখুন... (Enter দিয়ে পাঠান)"
+              placeholder={bi('আপনার বার্তা লিখুন... (Enter দিয়ে পাঠান)', 'Type your message... (Press Enter to send)')}
               className="flex-1 px-3.5 py-2.5 rounded-2xl border border-slate-300 text-xs sm:text-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-hidden resize-none max-h-28"
             />
             <button
@@ -404,7 +434,7 @@ export const InquiryChatModal: React.FC<InquiryChatModalProps> = ({
               ) : (
                 <Send className="w-4 h-4" />
               )}
-              <span className="hidden sm:inline">পাঠান</span>
+              <span className="hidden sm:inline">{bi('পাঠান', 'Send')}</span>
             </button>
           </div>
         </div>

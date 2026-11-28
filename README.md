@@ -22,12 +22,13 @@
 ## 🛠️ Tech Stack & Architecture
 
 - **Frontend:** React 19, TypeScript, Tailwind CSS
-- **Backend & Database:** Firebase Firestore (Real-time DB), Firebase Authentication
+- **Backend & Payment Server:** Express (`server.ts`, Port 3000) + Automated bKash & SSLCommerz Webhook Architecture
+- **Database & Auth:** Firebase Firestore (Real-time DB), Firebase Authentication
 - **Maps & Location:** Interactive Cluster Map View (`@vis.gl/react-google-maps` + offline spatial clustering)
-- **Communication:** Real-time Inquiry Chat between tenants and landlords (`inquiries/{id}/messages`)
+- **Communication:** Real-time Inquiry Chat (`inquiries/{id}/messages`) & In-App Notifications (`notifications`)
 - **Saved Listings:** Wishlist & Favorite System with LocalStorage + Firestore profile sync
 - **Platform Support:** PWA (Progressive Web App) & Android APK Build Support (Capacitor 8)
-- **Management:** Role-Based Admin Control Panel (Listing verification, Featured moderation, Inquiry & User management)
+- **Management:** Role-Based Admin Control Panel (Listing verification, Featured moderation, Payment audit, Inquiry & User management)
 
 ---
 
@@ -37,7 +38,7 @@
   <img src="src/assets/images/readme_app_showcase_1795850266418.jpg" alt="ডেস্কটপ ও মোবাইল অ্যাপ প্রিভিউ" width="100%" />
 </p>
 
-মোবাইল এবং ডেস্কটপ—উভয় স্ক্রিনের জন্যই নিখুঁতভাবে অপ্টিমাইজ করা। মোবাইলে থাকছে **৬০ বার সাইডবার ড্রয়ার** এবং বটম নেভিগেশন বার, যাতে কোনো বাটন স্ক্রিনের বাইরে চলে না যায়।
+মোবাইল এবং ডেস্কটপ—উভয় স্ক্রিনের জন্যই নিখুঁতভাবে অপ্টিমাইজ করা। মোবাইলে থাকছে **সাইডবার ড্রয়ার** এবং বটম নেভিগেশন বার, যাতে কোনো বাটন স্ক্রিনের বাইরে চলে না যায়।
 
 ---
 
@@ -51,10 +52,12 @@
 | :--- | :--- |
 | 🏠 **স্মার্ট বাসা খোঁজা ও ফিল্টার** | এলাকা, ভাড়ার সীমা, বেডরুম সংখ্যা, গ্যাস সুবিধা, লিফট ও পার্কিং অনুযায়ী দ্রুত ফিল্টার |
 | 🗺️ **ক্লাস্টার ম্যাপ ভিউ (Cluster Map)** | জনপ্রিয় এলাকায় একাধিক বাসা থাকলে স্বয়ংক্রিয় ক্লাস্টার ব্যাজ ও জুম-ইন পিন এক্সপ্লোরার |
+| 💳 **অটোমেটেড ও ম্যানুয়াল পেমেন্ট** | SSLCommerz / bKash Tokenized Checkout ওয়েব-হুক (স্যান্ডবক্স + লাইভ) ও ম্যানুয়াল TrxID ভেরিফিকেশন |
+| 🔔 **রিয়েল-টাইম নোটিফিকেশন** | নতুন আবেদন, পেমেন্ট ভেরিফিকেশন, বুকিং স্ট্যাটাস ও চ্যাট বার্তার তাৎক্ষণিক অ্যালার্ট |
 | ❤️ **উইশলিস্ট ও পছন্দের তালিকা** | ১-ক্লিকে পছন্দের বাসা সেভ করা এবং ব্রাউজার + ক্লাউড প্রোফাইলে সিঙ্ক রাখা |
 | 📸 **ছবি ও লোকেশনসহ বিজ্ঞাপন** | ক্যামেরা বা গ্যালারি থেকে ছবি আপলোড ও লোকেশন পিনসহ বাসা পোস্ট |
 | 💬 **রিয়েল-টাইম চ্যাট (Firestore)** | প্রতিটি আবেদনপত্রে (Inquiry) বাড়িওয়ালা ও ভাড়াটিয়ার মধ্যে তাৎক্ষণিক লাইভ চ্যাট |
-| 🛡️ **এডমিন কন্ট্রোল প্যানেল** | অনুমোদিত এডমিনদের জন্য বিজ্ঞাপন যাচাই, ফিচার্ড কন্ট্রোল, আবেদন ও ব্যবহারকারী ম্যানেজমেন্ট |
+| 🛡️ **এডমিন কন্ট্রোল প্যানেল** | অনুমোদিত এডমিনদের জন্য বিজ্ঞাপন যাচাই, পেমেন্ট অনুমোদন, আবেদন ও ব্যবহারকারী ম্যানেজমেন্ট |
 | 📄 **PDF আবেদন সারসংক্ষেপ** | বাড়িওয়ালাদের রেকর্ড সংরক্ষণের জন্য ১-ক্লিকে বাংলা সাপোর্টেড PDF রিপোর্ট ডাউনলোড |
 | 🔐 **সকল Google একাউন্ট লগইন** | যেকোনো Gmail / Google Workspace একাউন্ট দিয়ে পপআপ বা মোবাইল Redirect লগইন ও মাল্টি-একাউন্ট সুইচ |
 | ✉️ **Gmail ও দৈনিক ইমেইল ডাইজেস্ট** | ভাড়াটিয়াদের আবেদন সরাসরি Gmail-এ পাঠানো এবং প্রোফাইলে দৈনিক ইমেইল সারসংক্ষেপ টগল |
@@ -86,27 +89,27 @@ cd ---House-Rental
 # ৩. ডিপেন্ডেন্সি ইনস্টল করুন
 npm install
 
-# ৪. এনভায়রনমেন্ট ও Firebase কনফিগারেশন সেটআপ করুন (.env.example দেখুন)
+# ৪. এনভায়রনমেন্ট ও গেটওয়ে কনফিগারেশন তৈরি করুন (.env.example দেখুন)
+cp .env.example .env
 
-# ৫. ডেভেলপমেন্ট সার্ভার চালু করুন
+# ৫. ডেভেলপমেন্ট সার্ভার (Express API + Vite) চালু করুন
 npm run dev
 
-# প্রোডাকশন বিল্ড ও টাইপ চেক করতে:
+# প্রোডাকশন বিল্ড, টাইপ চেক ও সার্ভার রান করতে:
 npm run lint
 npm run build
+NODE_ENV=production npm start
 ```
 
 ---
 
-## 🌐 ডিপ্লয়মেন্ট ও হোস্টিং
+## 🌐 বাণিজ্যিক সেটআপ, পেমেন্ট ওয়েব-হুক ও ডিপ্লয়মেন্ট
 
-### ১. Vercel হোস্টিং (১-ক্লিকে লাইভ ওয়েব অ্যাপ)
-প্রজেক্টে আগে থেকেই `vercel.json` এবং `.vercelignore` কনফিগার করা আছে:
-1. আপনার রিপোজিটরি **[vercel.com/new](https://vercel.com/new)**-এ Import করুন অথবা টার্মিনালে `npx vercel --prod` রান করুন।
-2. ডিপ্লয় সম্পন্ন হলে Google লগইন সচল রাখতে **Firebase Console → Authentication → Settings → Authorized domains**-এ আপনার `.vercel.app` ডোমেইনটি যুক্ত করুন।
-
-### ২. Android APK রিলিজ (GitHub Actions + Capacitor)
-বিস্তারিত নির্দেশিকার জন্য [README_ANDROID_RELEASE.md](README_ANDROID_RELEASE.md) দেখুন।
+- **বাণিজ্যিক ডিপ্লয়মেন্ট ও হ্যান্ডওভার গাইড:** [.env ও পেমেন্ট গেটওয়ে সেটআপ গাইড](MARKETPLACE_GUIDE.md) দেখুন।
+- **Vercel / Node.js হোস্টিং:**
+  1. আপনার রিপোজিটরি ডিপ্লয় করে `.env.example` অনুযায়ী এনভায়রনমেন্ট ভেরিয়েবল যুক্ত করুন (গোপন গেটওয়ে পাসওয়ার্ড কখনো `VITE_` প্রিফিক্সে রাখবেন না)।
+  2. ডিপ্লয় সম্পন্ন হলে Google লগইন সচল রাখতে **Firebase Console → Authentication → Settings → Authorized domains**-এ আপনার লাইভ ডোমেইন যুক্ত করুন।
+- **Android APK রিলিজ (GitHub Actions + Capacitor):** বিস্তারিত নির্দেশিকার জন্য [README_ANDROID_RELEASE.md](README_ANDROID_RELEASE.md) দেখুন।
 
 ---
 
